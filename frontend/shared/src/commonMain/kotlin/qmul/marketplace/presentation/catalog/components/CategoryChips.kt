@@ -21,25 +21,24 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val defaultCategories = listOf(
+private val defaultMaterials = listOf(
     "All",
-    "Ceramics",
-    "Prints",
-    "Jewellery",
-    "Vintage",
-    "Home & living",
-    "Art"
+    "Togo",
+    "Swift",
+    "Clemence",
+    "Ostrich",
+    "Lizard"
 )
 
 /**
- * Category chips component allowing category selection, placing "Custom" first when custom filters are active.
+ * Material chips component allowing material selection, placing "Custom" first when custom filters are active.
  */
 @Composable
 fun CategoryChips(
     selectedCategory: String?,
     onCategorySelected: (String?) -> Unit,
     hasCustomFilter: Boolean = false,
-    categories: List<String> = defaultCategories,
+    categories: List<String> = defaultMaterials,
     modifier: Modifier = Modifier
 ) {
     val displayCategories = if (hasCustomFilter || selectedCategory == "Custom") {
