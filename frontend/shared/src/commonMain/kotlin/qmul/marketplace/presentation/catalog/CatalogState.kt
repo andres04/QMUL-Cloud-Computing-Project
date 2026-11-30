@@ -2,6 +2,7 @@ package qmul.marketplace.presentation.catalog
 
 import qmul.marketplace.domain.model.Product
 import qmul.marketplace.domain.model.ProductFilter
+import qmul.marketplace.domain.model.User
 
 data class CatalogState(
     val products: List<Product> = emptyList(),
@@ -18,5 +19,7 @@ data class CatalogState(
     val totalPages: Int = 1,
     val totalItems: Int = 0,
     val maxAvailablePrice: Double = 300.0,
-    val cartItems: List<Product> = emptyList()
+    val cartItems: List<Product> = emptyList(),
+    val currentUser: User? = null,
+    val cachedColors: List<String> = emptyList()
 )

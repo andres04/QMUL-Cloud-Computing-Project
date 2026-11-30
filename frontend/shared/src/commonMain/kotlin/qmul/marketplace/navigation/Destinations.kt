@@ -23,4 +23,19 @@ sealed interface Destination {
 
     @Serializable
     data class ProductDetail(val productId: String) : Destination
+
+    @Serializable
+    data object Checkout : Destination
+
+    @Serializable
+    data object PaymentSuccess : Destination
+
+    @Serializable
+    data object Orders : Destination
+
+    @Serializable
+    data class OrderDetail(val orderId: String) : Destination
+
+    @Serializable
+    data object MerchantDashboard : Destination
 }

@@ -1,6 +1,9 @@
 package qmul.marketplace.presentation.signup
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,11 +18,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,7 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Desktop layout for the Sign Up screen matching the desktop wireframe (Top bar with Logo and 'Back' button, centered Sign Up form).
+ * Desktop layout for the Sign Up screen matching the centered modal design with close 'X' button.
  */
 @Composable
 fun SignUpDesktopContent(
@@ -42,78 +47,84 @@ fun SignUpDesktopContent(
     state: SignUpState,
     onEvent: (SignUpEvents) -> Unit
 ) {
-    Column(
+    Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.White)
+            .background(Color(0xFFF1F5F9))
+            .padding(24.dp),
+        contentAlignment = Alignment.Center
     ) {
-        // Desktop Top Bar with Logo on left and 'Back' button on right
-        Row(
+        Card(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(Color(0xFF0F172A)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.ShoppingCart,
-                    contentDescription = "Logo",
-                    tint = Color.White,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Text(
-                text = "QMUL Marketplace",
-                fontWeight = FontWeight.Bold,
-                fontSize = 18.sp,
-                color = Color(0xFF0F172A)
-            )
-
-            Spacer(modifier = Modifier.weight(1f))
-
-            // 'Back' Button on Top-Right
-            Button(
-                onClick = { onEvent(SignUpEvents.OnBackClicked) },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1E293B)),
-                shape = RoundedCornerShape(6.dp),
-                modifier = Modifier.height(38.dp)
-            ) {
-                Text(text = "Back", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            }
-        }
-
-        HorizontalDivider(color = Color(0xFFE2E8F0), thickness = 1.dp)
-
-        // Centered Form Area
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(vertical = 32.dp),
-            contentAlignment = Alignment.TopCenter
+                .width(440.dp)
+                .border(1.dp, Color(0xFFCBD5E1), RoundedCornerShape(12.dp)),
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            shape = RoundedCornerShape(12.dp)
         ) {
             Column(
-                modifier = Modifier.width(420.dp),
-                horizontalAlignment = Alignment.Start
+                modifier = Modifier
+                    .padding(28.dp)
+                    .verticalScroll(rememberScrollState())
             ) {
+                // Top Header Row with Back/Close 'X' button
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xFF0F172A)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.ShoppingCart,
+                            contentDescription = "Logo",
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    Text(
+                        text = "QMUL Marketplace",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp,
+                        color = Color(0xFF0F172A)
+                    )
+
+                    Spacer(modifier = Modifier.weight(1f))
+
+                    // Close Button ('X')
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color(0xFFF1F5F9))
+                            .clickable { onEvent(SignUpEvents.OnBackClicked) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Back",
+                            tint = Color(0xFF0F172A),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(20.dp))
+
                 Text(
-                    text = "Sign Up",
+                    text = "Create Your Account",
                     fontWeight = FontWeight.Bold,
-                    fontSize = 24.sp,
+                    fontSize = 20.sp,
                     color = Color(0xFF0F172A)
                 )
 
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
                 // Error Message
                 state.errorMessage?.let { error ->
@@ -133,7 +144,7 @@ fun SignUpDesktopContent(
                     placeholder = "Enter your username"
                 )
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 // 2. First Name
                 SignUpField(
@@ -143,7 +154,7 @@ fun SignUpDesktopContent(
                     placeholder = "Enter your first name"
                 )
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 // 3. Last Name
                 SignUpField(
@@ -153,7 +164,7 @@ fun SignUpDesktopContent(
                     placeholder = "Enter your last name"
                 )
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 // 4. Email
                 SignUpField(
@@ -163,7 +174,7 @@ fun SignUpDesktopContent(
                     placeholder = "Enter your email"
                 )
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 // 5. Password
                 SignUpField(
@@ -174,7 +185,7 @@ fun SignUpDesktopContent(
                     isPassword = true
                 )
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 // 6. Re-enter Password
                 SignUpField(
@@ -185,7 +196,7 @@ fun SignUpDesktopContent(
                     isPassword = true
                 )
 
-                Spacer(modifier = Modifier.height(28.dp))
+                Spacer(modifier = Modifier.height(24.dp))
 
                 // Continue Button
                 Button(

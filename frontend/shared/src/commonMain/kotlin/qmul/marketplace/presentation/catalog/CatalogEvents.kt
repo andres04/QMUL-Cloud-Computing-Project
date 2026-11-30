@@ -15,4 +15,6 @@ sealed interface CatalogEvents {
     data object OnDismissError : CatalogEvents
     data object OnUserMessageConsumed : CatalogEvents
     data object OnRefresh : CatalogEvents
+    data object OnLogout : CatalogEvents
+    data object OnSyncSession : CatalogEvents
 }

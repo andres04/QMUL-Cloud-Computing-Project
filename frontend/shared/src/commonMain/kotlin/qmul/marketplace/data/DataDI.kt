@@ -1,7 +1,6 @@
 package qmul.marketplace.data
 
 import io.ktor.client.HttpClient
-import io.ktor.client.engine.cio.CIO
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
@@ -9,16 +8,25 @@ import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
 import org.koin.dsl.module
 import qmul.marketplace.data.network.AuthApi
+import qmul.marketplace.data.network.CartApi
 import qmul.marketplace.data.network.ProductApi
 import qmul.marketplace.data.repositories.AuthRepositoryImpl
 import qmul.marketplace.data.repositories.CartRepositoryImpl
+import qmul.marketplace.data.repositories.CheckoutRepoImpl
+import qmul.marketplace.data.repositories.MerchantRepoImpl
+import qmul.marketplace.data.repositories.OrderRepoImpl
+import qmul.marketplace.data.storage.SessionStorage
+import qmul.marketplace.data.storage.createSessionStorage
 import qmul.marketplace.domain.repository.AuthRepository
 import qmul.marketplace.domain.repository.CartRepository
+import qmul.marketplace.domain.repository.CheckoutRepository
+import qmul.marketplace.domain.repository.MerchantRepository
+import qmul.marketplace.domain.repository.OrderRepository
 
 val dataModule = module {
-    // Ktor Client with CIO engine
+    // Ktor Client
     single {
-        HttpClient(CIO) {
+        HttpClient {
             install(ContentNegotiation) {
                 json(
                     Json {
@@ -31,11 +39,18 @@ val dataModule = module {
         }
     }
 
+    // Session Storage
+    single<SessionStorage> { createSessionStorage() }
+
     // Network APIs
     single { ProductApi(get()) }
     single { AuthApi(get()) }
+    single { CartApi(get()) }
 
     // Repositories
-    singleOf(::AuthRepositoryImpl) bind AuthRepository::class
-    singleOf(::CartRepositoryImpl) bind CartRepository::class
+    single<AuthRepository> { AuthRepositoryImpl(get(), get()) }
+    single<CartRepository> { CartRepositoryImpl(get(), get(), get()) }
+    singleOf(::CheckoutRepoImpl) bind CheckoutRepository::class
+    singleOf(::OrderRepoImpl) bind OrderRepository::class
+    single<MerchantRepository> { MerchantRepoImpl(get(), get()) }
 }

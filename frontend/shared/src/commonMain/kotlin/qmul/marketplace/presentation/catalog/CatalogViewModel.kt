@@ -12,20 +12,29 @@ import qmul.marketplace.domain.model.Product
 import qmul.marketplace.domain.model.ProductFilter
 import qmul.marketplace.domain.usecase.AddToCartUseCase
 import qmul.marketplace.domain.usecase.GetCartUseCase
+import qmul.marketplace.domain.usecase.GetCurrentUserUseCase
 import qmul.marketplace.domain.usecase.GetProductsUseCase
+import qmul.marketplace.domain.usecase.LogoutUseCase
 
 class CatalogViewModel(
     private val getProductsUseCase: GetProductsUseCase,
     private val getCartUseCase: GetCartUseCase,
-    private val addToCartUseCase: AddToCartUseCase
+    private val addToCartUseCase: AddToCartUseCase,
+    private val getCurrentUserUseCase: GetCurrentUserUseCase,
+    private val logoutUseCase: LogoutUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CatalogState())
     val uiState: StateFlow<CatalogState> = _uiState.asStateFlow()
 
     init {
+        syncSession()
         loadProducts()
         observeCart()
+    }
+
+    private fun syncSession() {
+        _uiState.update { it.copy(currentUser = getCurrentUserUseCase()) }
     }
 
     fun onEvent(event: CatalogEvents) {
@@ -114,7 +123,22 @@ class CatalogViewModel(
                 _uiState.update { it.copy(userMessage = null) }
             }
             CatalogEvents.OnRefresh -> {
+                syncSession()
                 loadProducts()
+            }
+            CatalogEvents.OnSyncSession -> {
+                syncSession()
+            }
+            CatalogEvents.OnLogout -> {
+                viewModelScope.launch {
+                    logoutUseCase()
+                    _uiState.update {
+                        it.copy(
+                            currentUser = null,
+                            userMessage = "Logged out successfully"
+                        )
+                    }
+                }
             }
         }
     }
@@ -134,13 +158,22 @@ class CatalogViewModel(
 
             result.fold(
                 onSuccess = { pageResult ->
-                    _uiState.update {
-                        it.copy(
+                    val defaultColors = listOf(
+                        "Gold", "Gris Perle", "Black", "Bleu du Nord", "Chocolat",
+                        "Etoupe", "Rose Tea", "Chai", "Swift", "Togo", "Clemence", "Ostrich", "Lizard"
+                    )
+                    val extractedColors = pageResult.products.flatMap { prod ->
+                        defaultColors.filter { prod.title.contains(it, ignoreCase = true) || prod.category.equals(it, ignoreCase = true) }
+                    }
+                    _uiState.update { currentState ->
+                        val combinedColors = (currentState.cachedColors + defaultColors + extractedColors).distinct().sorted()
+                        currentState.copy(
                             products = pageResult.products,
                             currentPage = pageResult.currentPage,
                             totalPages = pageResult.totalPages,
                             totalItems = pageResult.totalItems,
                             maxAvailablePrice = pageResult.maxAvailablePrice,
+                            cachedColors = combinedColors,
                             isLoading = false
                         )
                     }

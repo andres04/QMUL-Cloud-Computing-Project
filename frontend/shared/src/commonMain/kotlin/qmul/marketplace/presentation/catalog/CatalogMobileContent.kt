@@ -112,6 +112,11 @@ fun CatalogMobileContent(
             onSearchQueryChanged = { onEvent(CatalogEvents.OnSearch(it)) },
             cartItemCount = state.cartItems.size,
             isMobile = true,
+            currentUser = state.currentUser,
+            onLoginClick = { onNavigate(Destination.Login) },
+            onLogoutClick = { onEvent(CatalogEvents.OnLogout) },
+            onMyOrdersClick = { onNavigate(Destination.Orders) },
+            onDashboardClick = { onNavigate(Destination.MerchantDashboard) },
             onMobileSortClick = { showSortBottomSheet = true },
             onMobileFilterClick = { showFilterBottomSheet = true }
         )
@@ -273,6 +278,7 @@ fun CatalogMobileContent(
                     modifier = Modifier.fillMaxWidth(),
                     filter = state.appliedFilter,
                     maxAvailablePrice = state.maxAvailablePrice,
+                    availableColors = state.cachedColors,
                     onApplyFilter = { newFilter ->
                         showFilterBottomSheet = false
                         onEvent(CatalogEvents.OnFilterApplied(newFilter))

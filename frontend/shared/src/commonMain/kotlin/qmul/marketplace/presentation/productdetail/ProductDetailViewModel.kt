@@ -5,14 +5,21 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import qmul.marketplace.domain.usecase.AddToCartUseCase
+import qmul.marketplace.domain.usecase.GetCartUseCase
+import qmul.marketplace.domain.usecase.GetCurrentUserUseCase
 import qmul.marketplace.domain.usecase.GetProductDetailUseCase
+import qmul.marketplace.domain.usecase.LogoutUseCase
 
 class ProductDetailViewModel(
     private val getProductDetailUseCase: GetProductDetailUseCase,
-    private val addToCartUseCase: AddToCartUseCase
+    private val addToCartUseCase: AddToCartUseCase,
+    private val getCartUseCase: GetCartUseCase,
+    private val getCurrentUserUseCase: GetCurrentUserUseCase,
+    private val logoutUseCase: LogoutUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ProductDetailState())
@@ -20,7 +27,26 @@ class ProductDetailViewModel(
 
     private var currentProductId: String? = null
 
+    init {
+        syncSession()
+        observeCart()
+    }
+
+    fun syncSession() {
+        _uiState.update { it.copy(currentUser = getCurrentUserUseCase()) }
+    }
+
+    private fun observeCart() {
+        viewModelScope.launch {
+            getCartUseCase().collectLatest { items ->
+                val totalCount = items.sumOf { it.quantity }
+                _uiState.update { it.copy(cartItemCount = totalCount) }
+            }
+        }
+    }
+
     fun loadProduct(productId: String) {
+        syncSession()
         if (currentProductId == productId && _uiState.value.productDetail != null) return
         currentProductId = productId
 
@@ -90,8 +116,25 @@ class ProductDetailViewModel(
                     }
                 }
             }
+            ProductDetailEvents.OnDismissError -> {
+                _uiState.update { it.copy(errorMessage = null) }
+            }
             ProductDetailEvents.OnUserMessageConsumed -> {
                 _uiState.update { it.copy(userMessage = null) }
+            }
+            ProductDetailEvents.OnSyncSession -> {
+                syncSession()
+            }
+            ProductDetailEvents.OnLogout -> {
+                viewModelScope.launch {
+                    logoutUseCase()
+                    _uiState.update {
+                        it.copy(
+                            currentUser = null,
+                            userMessage = "Logged out successfully"
+                        )
+                    }
+                }
             }
         }
     }

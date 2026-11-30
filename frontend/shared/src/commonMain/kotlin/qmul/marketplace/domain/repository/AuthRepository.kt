@@ -7,4 +7,7 @@ import qmul.marketplace.domain.model.User
 interface AuthRepository {
     suspend fun login(credentials: AuthCredentials): Result<User>
     suspend fun signUp(data: SignUpData): Result<User>
+    fun isLoggedIn(): Boolean
+    fun getCurrentUser(): User?
+    suspend fun logout()
 }

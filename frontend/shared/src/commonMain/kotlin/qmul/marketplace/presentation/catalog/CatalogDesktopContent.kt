@@ -66,7 +66,12 @@ fun CatalogDesktopContent(
             onSearchQueryChanged = { onEvent(CatalogEvents.OnSearch(it)) },
             cartItemCount = state.cartItems.size,
             isMobile = false,
+            showSearch = true,
+            currentUser = state.currentUser,
             onLoginClick = { onNavigate(Destination.Login) },
+            onLogoutClick = { onEvent(CatalogEvents.OnLogout) },
+            onMyOrdersClick = { onNavigate(Destination.Orders) },
+            onDashboardClick = { onNavigate(Destination.MerchantDashboard) },
             onBasketClick = { onNavigate(Destination.Basket) }
         )
 
@@ -171,6 +176,7 @@ fun CatalogDesktopContent(
                     modifier = Modifier.width(220.dp),
                     filter = state.appliedFilter,
                     maxAvailablePrice = state.maxAvailablePrice,
+                    availableColors = state.cachedColors,
                     onApplyFilter = { onEvent(CatalogEvents.OnFilterApplied(it)) }
                 )
 

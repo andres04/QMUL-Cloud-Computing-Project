@@ -9,17 +9,17 @@ import io.ktor.http.contentType
 
 class AuthApi(
     private val client: HttpClient,
-    private val baseUrl: String = "https://api.example.com"
+    private val baseUrl: String = "http://127.0.0.1:8000"
 ) {
     suspend fun login(request: LoginRequestDto): LoginResponseDto {
-        return client.post("$baseUrl/api/auth/login") {
+        return client.post("$baseUrl/accounts/login/") {
             contentType(ContentType.Application.Json)
             setBody(request)
         }.body()
     }
 
-    suspend fun signUp(request: SignUpRequestDto): LoginResponseDto {
-        return client.post("$baseUrl/api/auth/signup") {
+    suspend fun register(request: RegisterRequestDto): RegisterResponseDto {
+        return client.post("$baseUrl/accounts/register/") {
             contentType(ContentType.Application.Json)
             setBody(request)
         }.body()

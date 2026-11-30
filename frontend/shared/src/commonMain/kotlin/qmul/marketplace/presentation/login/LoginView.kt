@@ -15,6 +15,7 @@ import qmul.marketplace.navigation.Destination
 fun LoginView(
     modifier: Modifier = Modifier,
     onNavigate: (Destination) -> Unit = {},
+    onBack: () -> Unit = {},
     currentDestination: Destination = Destination.Login,
     viewModel: LoginViewModel = koinInject()
 ) {
@@ -30,7 +31,7 @@ fun LoginView(
         state = uiState,
         onEvent = { event ->
             when (event) {
-                is LoginEvents.OnBackClicked -> onNavigate(Destination.Catalog)
+                is LoginEvents.OnBackClicked -> onBack()
                 is LoginEvents.OnSignUpClicked -> onNavigate(Destination.SignUp)
                 else -> viewModel.onEvent(event)
             }

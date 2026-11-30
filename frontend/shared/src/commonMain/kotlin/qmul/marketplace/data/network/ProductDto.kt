@@ -6,27 +6,46 @@ import qmul.marketplace.domain.model.Product
 
 @Serializable
 data class ProductDto(
-    @SerialName("id") val id: String,
-    @SerialName("title") val title: String,
-    @SerialName("price") val price: Double,
-    @SerialName("rating") val rating: Double,
-    @SerialName("imageUrl") val imageUrl: String,
-    @SerialName("category") val category: String
+    @SerialName("id") val id: Long,
+    @SerialName("external_id") val externalId: String? = null,
+    @SerialName("owner_username") val ownerUsername: String? = null,
+    @SerialName("title") val title: String? = null,
+    @SerialName("size") val size: Int? = null,
+    @SerialName("color") val color: String? = null,
+    @SerialName("leather") val leather: String? = null,
+    @SerialName("condition") val condition: String? = null,
+    @SerialName("price") val price: String? = null,
+    @SerialName("image") val image: String? = null,
+    @SerialName("created_at") val createdAt: String? = null,
+    @SerialName("updated_at") val updatedAt: String? = null
 ) {
     fun toDomain(): Product = Product(
-        id = id,
-        title = title,
-        price = price,
-        rating = rating,
-        imageUrl = imageUrl,
-        category = category
+        id = id.toString(),
+        title = title ?: "Product #$id",
+        price = price?.toDoubleOrNull() ?: 0.0,
+        rating = 3.0, // Default rating as requested when missing from REST service
+        imageUrl = if (!image.isNullOrBlank()) image else "https://images.unsplash.com/photo-1584100936595-c0654b55a2e2?w=600&auto=format&fit=crop",
+        category = leather ?: "Bags",
+        merchantName = ownerUsername ?: "QMUL Merchant",
+        stock = 10
     )
 }
 
 @Serializable
-data class ProductPageResponseDto(
-    @SerialName("products") val products: List<ProductDto>,
-    @SerialName("currentPage") val currentPage: Int = 1,
-    @SerialName("totalPages") val totalPages: Int = 1,
-    @SerialName("totalItems") val totalItems: Int = products.size
+data class CreateProductRequestDto(
+    @SerialName("title") val title: String,
+    @SerialName("price") val price: String,
+    @SerialName("size") val size: Int? = 30,
+    @SerialName("color") val color: String? = null,
+    @SerialName("leather") val leather: String? = null,
+    @SerialName("condition") val condition: String? = "New",
+    @SerialName("image") val image: String? = null
+)
+
+@Serializable
+data class DjangoPaginatedResponseDto<T>(
+    @SerialName("count") val count: Int = 0,
+    @SerialName("next") val next: String? = null,
+    @SerialName("previous") val previous: String? = null,
+    @SerialName("results") val results: List<T> = emptyList()
 )

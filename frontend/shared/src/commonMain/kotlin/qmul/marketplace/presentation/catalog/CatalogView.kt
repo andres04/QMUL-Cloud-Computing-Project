@@ -21,6 +21,7 @@ fun CatalogView(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(currentDestination) {
+        viewModel.onEvent(CatalogEvents.OnSyncSession)
         viewModel.onEvent(CatalogEvents.OnTabChanged(isSearchTab = currentDestination is Destination.Search))
     }
 

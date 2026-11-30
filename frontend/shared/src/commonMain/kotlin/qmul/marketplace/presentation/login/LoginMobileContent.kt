@@ -16,11 +16,14 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -54,6 +57,31 @@ fun LoginMobileContent(
             .background(Color(0xFFF8FAFC))
             .statusBarsPadding()
     ) {
+        // Top Back Header
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = { onEvent(LoginEvents.OnBackClicked) }) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "Back",
+                    tint = Color(0xFF0F172A)
+                )
+            }
+
+            Text(
+                text = "Log in",
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF0F172A)
+            )
+        }
+
+        HorizontalDivider(color = Color(0xFFE2E8F0), thickness = 1.dp)
+
         // Content Area
         Column(
             modifier = Modifier
@@ -82,42 +110,22 @@ fun LoginMobileContent(
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "Welcome Back",
+                text = "Log in to QMUL Marketplace",
                 fontWeight = FontWeight.Bold,
-                fontSize = 22.sp,
+                fontSize = 20.sp,
                 color = Color(0xFF0F172A)
             )
 
-            Text(
-                text = "Sign in to QMUL Marketplace",
-                fontSize = 13.sp,
-                color = Color(0xFF64748B)
-            )
+            Spacer(modifier = Modifier.height(24.dp))
 
-            Spacer(modifier = Modifier.height(28.dp))
-
-            // Error Message Card
-            state.errorMessage?.let { error ->
-                Text(
-                    text = error,
-                    color = Color.Red,
-                    fontSize = 12.sp,
-                    modifier = Modifier.padding(bottom = 12.dp)
-                )
-            }
-
-            // Username Input Field
+            // Username Input
             OutlinedTextField(
                 value = state.username,
                 onValueChange = { onEvent(LoginEvents.OnUsernameChanged(it)) },
-                label = { Text("Username", fontSize = 13.sp) },
+                label = { Text("Username") },
                 singleLine = true,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(8.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = Color.White,
-                    unfocusedContainerColor = Color.White,
                     focusedBorderColor = Color(0xFF0F172A),
                     unfocusedBorderColor = Color(0xFFCBD5E1)
                 )
@@ -125,19 +133,15 @@ fun LoginMobileContent(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Password Input Field
+            // Password Input
             OutlinedTextField(
                 value = state.password,
                 onValueChange = { onEvent(LoginEvents.OnPasswordChanged(it)) },
-                label = { Text("Password", fontSize = 13.sp) },
+                label = { Text("Password") },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
-                textStyle = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp),
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(8.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = Color.White,
-                    unfocusedContainerColor = Color.White,
                     focusedBorderColor = Color(0xFF0F172A),
                     unfocusedBorderColor = Color(0xFFCBD5E1)
                 )
@@ -145,34 +149,33 @@ fun LoginMobileContent(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Login Button
+            // Log in Button
             Button(
                 onClick = { onEvent(LoginEvents.OnLoginClicked) },
                 enabled = !state.isLoading,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(44.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1E293B)),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F172A)),
                 shape = RoundedCornerShape(8.dp)
             ) {
                 if (state.isLoading) {
                     CircularProgressIndicator(color = Color.White, modifier = Modifier.size(20.dp))
                 } else {
-                    Text("Log In", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text(text = "Log in", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
 
             // Sign Up link
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Don't have an account?", fontSize = 13.sp, color = Color(0xFF64748B))
-                Spacer(modifier = Modifier.width(4.dp))
+            Row {
+                Text(text = "Don't have an account? ", color = Color(0xFF64748B), fontSize = 13.sp)
                 Text(
-                    text = "Sign Up",
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
+                    text = "Sign up",
                     color = Color(0xFF0F172A),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp,
                     modifier = Modifier.clickable { onEvent(LoginEvents.OnSignUpClicked) }
                 )
             }

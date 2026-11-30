@@ -15,6 +15,7 @@ import qmul.marketplace.navigation.Destination
 fun SignUpView(
     modifier: Modifier = Modifier,
     onNavigate: (Destination) -> Unit = {},
+    onBack: () -> Unit = {},
     viewModel: SignUpViewModel = koinInject()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -29,7 +30,7 @@ fun SignUpView(
         state = uiState,
         onEvent = { event ->
             when (event) {
-                is SignUpEvents.OnBackClicked -> onNavigate(Destination.Login)
+                is SignUpEvents.OnBackClicked -> onBack()
                 else -> viewModel.onEvent(event)
             }
         },

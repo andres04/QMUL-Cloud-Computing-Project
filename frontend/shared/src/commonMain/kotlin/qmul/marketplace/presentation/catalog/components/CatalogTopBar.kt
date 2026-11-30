@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.outlined.ShoppingCart
@@ -22,6 +24,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -37,6 +40,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import qmul.marketplace.domain.model.Role
+import qmul.marketplace.domain.model.User
 
 private val SortIconVector: ImageVector
     get() = ImageVector.Builder(
@@ -99,18 +104,28 @@ private val FilterIconVector: ImageVector
     }.build()
 
 /**
- * Top Navigation Bar for Web and Mobile with statusBarsPadding on mobile for system inset alignment.
+ * Universal Top Navigation Bar for Web and Mobile with statusBarsPadding on mobile, back arrow option, and unified basket/session controls.
  */
 @Composable
 fun CatalogTopBar(
-    searchQuery: String,
-    onSearchQueryChanged: (String) -> Unit,
-    cartItemCount: Int,
-    isMobile: Boolean,
+    searchQuery: String = "",
+    onSearchQueryChanged: (String) -> Unit = {},
+    cartItemCount: Int = 0,
+    isMobile: Boolean = false,
     showSearch: Boolean = true,
     showLoginButton: Boolean = true,
+    showBackArrow: Boolean = false,
+    isBasketScreen: Boolean = false,
+    isDashboardScreen: Boolean = false,
+    onBackClick: (() -> Unit)? = null,
+    currentUser: User? = null,
     onLoginClick: () -> Unit = {},
+    onLogoutClick: () -> Unit = {},
+    onMyOrdersClick: () -> Unit = {},
+    onDashboardClick: () -> Unit = {},
+    onCatalogClick: () -> Unit = {},
     onBasketClick: () -> Unit = {},
+    onContinueShoppingClick: () -> Unit = {},
     onMobileSortClick: (() -> Unit)? = null,
     onMobileFilterClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
@@ -120,12 +135,24 @@ fun CatalogTopBar(
             .fillMaxWidth()
             .background(Color.White)
             .then(if (isMobile) Modifier.statusBarsPadding() else Modifier)
-            .padding(horizontal = if (isMobile) 16.dp else 24.dp, vertical = 12.dp)
+            .padding(horizontal = if (isMobile) 12.dp else 24.dp, vertical = 12.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            // Optional Back Arrow
+            if (showBackArrow && onBackClick != null) {
+                IconButton(onClick = onBackClick) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        tint = Color(0xFF0F172A)
+                    )
+                }
+                Spacer(modifier = Modifier.width(4.dp))
+            }
+
             // App Logo Icon
             Box(
                 modifier = Modifier
@@ -142,7 +169,7 @@ fun CatalogTopBar(
                 )
             }
 
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(10.dp))
 
             // App Name
             Text(
@@ -155,7 +182,64 @@ fun CatalogTopBar(
             Spacer(modifier = Modifier.weight(1f))
 
             if (isMobile) {
+                if (currentUser != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (currentUser.role == Role.MERCHANT) {
+                            if (isDashboardScreen) {
+                                OutlinedButton(
+                                    onClick = onCatalogClick,
+                                    shape = RoundedCornerShape(6.dp),
+                                    modifier = Modifier.height(34.dp)
+                                ) {
+                                    Text(text = "Catalog", color = Color(0xFF0F172A), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                }
+                            } else {
+                                Button(
+                                    onClick = onDashboardClick,
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0891B2)),
+                                    shape = RoundedCornerShape(6.dp),
+                                    modifier = Modifier.height(34.dp)
+                                ) {
+                                    Text(text = "Dashboard", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(4.dp))
+                        }
+
+                        // Mobile My orders Button
+                        OutlinedButton(
+                            onClick = onMyOrdersClick,
+                            shape = RoundedCornerShape(6.dp),
+                            modifier = Modifier.height(34.dp)
+                        ) {
+                            Text(text = "My orders", color = Color(0xFF0F172A), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+
+                        Spacer(modifier = Modifier.width(4.dp))
+
+                        // Mobile Logout Button
+                        Button(
+                            onClick = onLogoutClick,
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F172A)),
+                            shape = RoundedCornerShape(6.dp),
+                            modifier = Modifier.height(34.dp)
+                        ) {
+                            Text(text = "Log out", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                } else if (showLoginButton) {
+                    Button(
+                        onClick = onLoginClick,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1E293B)),
+                        shape = RoundedCornerShape(6.dp),
+                        modifier = Modifier.height(34.dp)
+                    ) {
+                        Text(text = "Log in", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+
                 if (onMobileSortClick != null) {
+                    Spacer(modifier = Modifier.width(6.dp))
                     IconButton(
                         onClick = onMobileSortClick,
                         modifier = Modifier.size(32.dp)
@@ -184,31 +268,116 @@ fun CatalogTopBar(
                     }
                 }
             } else {
-                // Desktop Basket Button
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .clickable { onBasketClick() }
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.ShoppingCart,
-                        contentDescription = "Basket",
-                        tint = Color(0xFF0F172A),
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = if (cartItemCount > 0) "Basket ($cartItemCount)" else "Basket",
-                        fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFF0F172A),
-                        fontSize = 14.sp
-                    )
+                // Desktop Basket / Continue Shopping Button
+                if (isBasketScreen) {
+                    OutlinedButton(
+                        onClick = onContinueShoppingClick,
+                        shape = RoundedCornerShape(6.dp),
+                        modifier = Modifier.height(38.dp)
+                    ) {
+                        Text(
+                            text = "Continue shopping",
+                            color = Color(0xFF0F172A),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                } else {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .clickable { onBasketClick() }
+                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.ShoppingCart,
+                            contentDescription = "Basket",
+                            tint = Color(0xFF0F172A),
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = if (cartItemCount > 0) "Basket ($cartItemCount)" else "Basket",
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color(0xFF0F172A),
+                            fontSize = 14.sp
+                        )
+                    }
                 }
 
-                if (showLoginButton) {
-                    Spacer(modifier = Modifier.width(16.dp))
+                Spacer(modifier = Modifier.width(16.dp))
 
+                if (currentUser != null) {
+                    // Desktop Logged In User Badge (👤 username)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color(0xFFF1F5F9))
+                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Person,
+                            contentDescription = "User",
+                            tint = Color(0xFF0F172A),
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = currentUser.username,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF0F172A)
+                        )
+                    }
+
+                    if (currentUser.role == Role.MERCHANT) {
+                        Spacer(modifier = Modifier.width(8.dp))
+
+                        // Merchant Dashboard / Catalog Button
+                        if (isDashboardScreen) {
+                            OutlinedButton(
+                                onClick = onCatalogClick,
+                                shape = RoundedCornerShape(6.dp),
+                                modifier = Modifier.height(38.dp)
+                            ) {
+                                Text(text = "Catalog", color = Color(0xFF0F172A), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            }
+                        } else {
+                            Button(
+                                onClick = onDashboardClick,
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0891B2)),
+                                shape = RoundedCornerShape(6.dp),
+                                modifier = Modifier.height(38.dp)
+                            ) {
+                                Text(text = "Dashboard", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.width(8.dp))
+
+                    // Desktop My orders Button
+                    OutlinedButton(
+                        onClick = onMyOrdersClick,
+                        shape = RoundedCornerShape(6.dp),
+                        modifier = Modifier.height(38.dp)
+                    ) {
+                        Text(text = "My orders", color = Color(0xFF0F172A), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+
+                    Spacer(modifier = Modifier.width(8.dp))
+
+                    // Desktop Logout Button
+                    Button(
+                        onClick = onLogoutClick,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F172A)),
+                        shape = RoundedCornerShape(6.dp),
+                        modifier = Modifier.height(38.dp)
+                    ) {
+                        Text(text = "Log out", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                } else if (showLoginButton) {
                     // Desktop Log in Button
                     Button(
                         onClick = onLoginClick,

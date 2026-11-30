@@ -3,8 +3,11 @@ package qmul.marketplace.presentation.catalog.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,16 +18,21 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RangeSlider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
@@ -35,7 +43,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -43,34 +53,58 @@ import androidx.compose.ui.unit.sp
 import qmul.marketplace.domain.model.ProductFilter
 
 /**
- * Filter sidebar component matching the wireframe design (Multi-category selection, custom continuous RangeSlider without gaps/dots, Rating).
+ * Filter sidebar component with Category, Autocomplete Colors Chips, RangeSlider, and Rating.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun FilterSidebar(
     modifier: Modifier = Modifier,
     filter: ProductFilter = ProductFilter(),
-    maxAvailablePrice: Double = 300.0,
+    maxAvailablePrice: Double = 50000.0,
+    availableColors: List<String> = emptyList(),
     onApplyFilter: (ProductFilter) -> Unit
 ) {
-    val maxPriceFloat = maxAvailablePrice.toFloat().coerceAtLeast(10f)
+    val maxPriceFloat = maxAvailablePrice.toFloat().coerceAtLeast(100f)
 
     var selectedCategories by remember(filter) {
         mutableStateOf(
             when {
                 filter.categories.isNotEmpty() -> filter.categories
                 !filter.category.isNullOrBlank() -> setOf(filter.category)
-                filter.minPrice != null || filter.maxPrice != null || filter.rating != null -> emptySet()
-                else -> setOf("Ceramics")
+                else -> emptySet()
             }
         )
     }
+
+    var selectedColors by remember(filter) { mutableStateOf(filter.colors) }
+    var colorInputText by remember { mutableStateOf("") }
+    var isDropdownExpanded by remember { mutableStateOf(false) }
+
+    val fallbackColors = listOf(
+        "Gold", "Gris Perle", "Black", "Bleu du Nord", "Chocolat",
+        "Etoupe", "Rose Tea", "Chai", "Swift", "Togo", "Clemence", "Ostrich", "Lizard"
+    )
+
+    val dbColors = remember(availableColors) {
+        (availableColors + fallbackColors).distinct().sorted()
+    }
+
+    val colorSuggestions = remember(colorInputText, selectedColors, dbColors) {
+        if (colorInputText.isBlank()) {
+            dbColors.filterNot { it in selectedColors }
+        } else {
+            dbColors.filter {
+                it.contains(colorInputText, ignoreCase = true) && it !in selectedColors
+            }
+        }
+    }
+
     var priceRange by remember(filter, maxPriceFloat) {
         mutableStateOf(
             (filter.minPrice?.toFloat() ?: 0f)..(filter.maxPrice?.toFloat() ?: maxPriceFloat)
         )
     }
-    var selectedRating by remember(filter) { mutableStateOf(filter.rating ?: 4.0) }
+    var selectedRating by remember(filter) { mutableStateOf(filter.rating ?: 1.0) }
 
     Column(
         modifier = modifier
@@ -88,9 +122,9 @@ fun FilterSidebar(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Category Section
+        // Category / Material Section
         Text(
-            text = "Category",
+            text = "Leather / Material",
             fontWeight = FontWeight.SemiBold,
             fontSize = 12.sp,
             color = Color(0xFF64748B)
@@ -98,7 +132,7 @@ fun FilterSidebar(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        listOf("Ceramics", "Prints & posters", "Jewellery").forEach { cat ->
+        listOf("Togo", "Swift", "Clemence", "Ostrich", "Lizard").forEach { cat ->
             val isChecked = cat in selectedCategories
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -137,6 +171,103 @@ fun FilterSidebar(
         HorizontalDivider(color = Color(0xFFCBD5E1), thickness = 1.dp)
         Spacer(modifier = Modifier.height(12.dp))
 
+        // Color Section (Autocomplete & Chips with X button)
+        Text(
+            text = "Colors",
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 12.sp,
+            color = Color(0xFF64748B)
+        )
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        // Autocomplete Color Input
+        Box(modifier = Modifier.fillMaxWidth()) {
+            OutlinedTextField(
+                value = colorInputText,
+                onValueChange = {
+                    colorInputText = it
+                    isDropdownExpanded = true
+                },
+                placeholder = { Text("Search color...", fontSize = 12.sp, color = Color(0xFF94A3B8)) },
+                singleLine = true,
+                textStyle = TextStyle(fontSize = 12.sp, color = Color(0xFF0F172A)),
+                modifier = Modifier.fillMaxWidth(),
+                trailingIcon = {
+                    if (colorInputText.isNotEmpty()) {
+                        IconButton(
+                            onClick = { colorInputText = "" },
+                            modifier = Modifier.size(20.dp)
+                        ) {
+                            Icon(Icons.Default.Close, contentDescription = "Clear", tint = Color(0xFF64748B))
+                        }
+                    }
+                }
+            )
+
+            DropdownMenu(
+                expanded = isDropdownExpanded && colorSuggestions.isNotEmpty(),
+                onDismissRequest = { isDropdownExpanded = false },
+                modifier = Modifier
+                    .width(220.dp)
+                    .background(Color.White)
+            ) {
+                colorSuggestions.forEach { colorSuggestion ->
+                    DropdownMenuItem(
+                        text = { Text(colorSuggestion, fontSize = 12.sp, color = Color(0xFF0F172A)) },
+                        onClick = {
+                            selectedColors = selectedColors + colorSuggestion
+                            colorInputText = ""
+                            isDropdownExpanded = false
+                        }
+                    )
+                }
+            }
+        }
+
+        // Color Chips list with 'X' button
+        if (selectedColors.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(8.dp))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                selectedColors.forEach { colorName ->
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color(0xFFF1F5F9))
+                            .border(1.dp, Color(0xFFCBD5E1), RoundedCornerShape(16.dp))
+                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = colorName,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color(0xFF0F172A)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = "Remove $colorName",
+                                tint = Color(0xFF64748B),
+                                modifier = Modifier
+                                    .size(14.dp)
+                                    .clickable {
+                                        selectedColors = selectedColors - colorName
+                                    }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+        HorizontalDivider(color = Color(0xFFCBD5E1), thickness = 1.dp)
+        Spacer(modifier = Modifier.height(12.dp))
+
         // Price Section
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -150,7 +281,7 @@ fun FilterSidebar(
             )
             Spacer(modifier = Modifier.weight(1f))
             Text(
-                text = "$${priceRange.start.toInt()} – $${priceRange.endInclusive.toInt()}",
+                text = "£${priceRange.start.toInt()} – £${priceRange.endInclusive.toInt()}",
                 fontSize = 11.sp,
                 color = Color(0xFF64748B)
             )
@@ -158,7 +289,6 @@ fun FilterSidebar(
 
         Spacer(modifier = Modifier.height(6.dp))
 
-        // Custom Styled RangeSlider (0 to maxAvailablePrice)
         RangeSlider(
             value = priceRange,
             onValueChange = { priceRange = it },
@@ -202,7 +332,7 @@ fun FilterSidebar(
 
         // Rating Section
         Text(
-            text = "Rating",
+            text = "Min Rating",
             fontWeight = FontWeight.SemiBold,
             fontSize = 12.sp,
             color = Color(0xFF64748B)
@@ -234,6 +364,7 @@ fun FilterSidebar(
                     ProductFilter(
                         category = selectedCategories.firstOrNull(),
                         categories = selectedCategories,
+                        colors = selectedColors,
                         minPrice = priceRange.start.toDouble(),
                         maxPrice = priceRange.endInclusive.toDouble(),
                         rating = selectedRating

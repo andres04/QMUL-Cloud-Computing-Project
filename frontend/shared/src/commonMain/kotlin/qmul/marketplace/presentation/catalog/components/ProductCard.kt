@@ -129,11 +129,21 @@ fun ProductCard(
                 maxLines = 1
             )
 
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(2.dp))
+
+            // Merchant Brand Name Label
+            Text(
+                text = "Sold by ${product.merchantName}",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
+                color = Color(0xFF64748B)
+            )
+
+            Spacer(modifier = Modifier.height(6.dp))
 
             // Price
             Text(
-                text = "$${product.price}",
+                text = "£${product.price}",
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp,
                 color = Color(0xFF0F172A)
@@ -188,7 +198,8 @@ private fun ProductCardPreview() {
                     price = 28.00,
                     rating = 5.0,
                     imageUrl = "https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?w=600&auto=format&fit=crop",
-                    category = "Ceramics"
+                    category = "Ceramics",
+                    merchantName = "Northwind Audio"
                 ),
                 onAddToCart = {}
             )
