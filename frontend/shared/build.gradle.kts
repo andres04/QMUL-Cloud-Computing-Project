@@ -61,9 +61,7 @@ kotlin {
         jvmMain.get().dependsOn(nonWebMain)
         iosMain.get().dependsOn(nonWebMain)
 
-        val webMain = getByName("webMain")
-        jsMain.get().dependsOn(webMain)
-        wasmJsMain.get().dependsOn(webMain)
+
 
         androidMain.dependencies {
             implementation(libs.compose.uiToolingPreview)

@@ -19,17 +19,30 @@ import qmul.marketplace.domain.usecase.LoginUseCase
 
 class FakeAuthRepository : AuthRepository {
     var shouldFail = false
+    private var currentUser: User? = null
 
     override suspend fun login(credentials: AuthCredentials): Result<User> {
         return if (shouldFail) {
             Result.failure(IllegalArgumentException("Invalid credentials"))
         } else {
-            Result.success(User("usr_1", credentials.username, "token_123"))
+            val user = User("usr_1", credentials.username, "token_123")
+            currentUser = user
+            Result.success(user)
         }
     }
 
     override suspend fun signUp(data: SignUpData): Result<User> {
-        return Result.success(User("usr_1", data.username, "token_123"))
+        val user = User("usr_1", data.username, "token_123")
+        currentUser = user
+        return Result.success(user)
+    }
+
+    override fun isLoggedIn(): Boolean = currentUser != null
+
+    override fun getCurrentUser(): User? = currentUser
+
+    override suspend fun logout() {
+        currentUser = null
     }
 }
 

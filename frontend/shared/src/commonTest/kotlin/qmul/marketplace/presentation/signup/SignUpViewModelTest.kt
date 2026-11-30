@@ -18,16 +18,30 @@ import qmul.marketplace.domain.repository.AuthRepository
 import qmul.marketplace.domain.usecase.SignUpUseCase
 
 class FakeSignUpAuthRepository : AuthRepository {
+    private var currentUser: User? = null
+
     override suspend fun login(credentials: AuthCredentials): Result<User> {
-        return Result.success(User("usr_1", credentials.username, "token_123"))
+        val user = User("usr_1", credentials.username, "token_123")
+        currentUser = user
+        return Result.success(user)
     }
 
     override suspend fun signUp(data: SignUpData): Result<User> {
         return if (data.password != data.confirmPassword) {
             Result.failure(IllegalArgumentException("Passwords do not match"))
         } else {
-            Result.success(User("usr_2", data.username, "token_signup_456"))
+            val user = User("usr_2", data.username, "token_signup_456")
+            currentUser = user
+            Result.success(user)
         }
+    }
+
+    override fun isLoggedIn(): Boolean = currentUser != null
+
+    override fun getCurrentUser(): User? = currentUser
+
+    override suspend fun logout() {
+        currentUser = null
     }
 }
 
