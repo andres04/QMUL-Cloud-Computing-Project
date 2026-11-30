@@ -4,8 +4,8 @@ from .views import ProductViewSet, CartViewSet
 
 
 router = DefaultRouter()
-router.register(r'', ProductViewSet, basename='product')
 router.register(r'cart', CartViewSet, basename='cart')
+router.register(r'', ProductViewSet, basename='product')
 urlpatterns = [
     path('', include(router.urls)),
 ]

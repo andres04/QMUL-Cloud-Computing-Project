@@ -9,6 +9,7 @@ A Django REST Framework (DRF) backend service that ingests luxury bag inventory 
 - [User Roles & Permissions](#user-roles--permissions)
 - [Tech Stack](#tech-stack)
 - [Local Setup & Installation](#local-setup--installation)
+- [Running Inventory and Accounts Tests](#running-inventory-and-accounts-tests)
 - [Data Ingestion & Merchant Distribution](#data-ingestion--merchant-distribution)
 - [API Endpoints Reference](#api-endpoints-reference)
   - [1. Authentication & User Management (`/accounts/`)](#1-authentication--user-management-apiaccounts)
@@ -113,6 +114,48 @@ python manage.py createsuperuser
 python manage.py runserver
 ```
 The API will be available at `http://127.0.0.1:8000/`.
+
+---
+
+## Running Inventory and Accounts Tests
+
+1. **Start PostgreSQL on Windows.** Press `Win + R`, enter `services.msc`, and press Enter. Find the installed PostgreSQL service (its name is usually similar to `postgresql-x64-16`; the version may differ), right-click it, and select **Start**. If it is already running, leave it running. If no PostgreSQL service is listed, install PostgreSQL first.
+
+2. **Check the local connection settings.** In `ecommerce/settings.py`, confirm that `DATABASES['default']` points to your local PostgreSQL instance.
+
+   | Setting | Current value |
+   | --- | --- |
+   | `HOST` | `localhost` |
+   | `PORT` | `5432` |
+   | `NAME` | `postgres` |
+   | `USER` | `postgres` |
+   | `PASSWORD` | Use the password configured locally; do not share or publish it. |
+
+   These are defaults and may need to match the credentials configured on your machine. Use a local development database, not a production database.
+
+3. **Allow Django to create its test database.** The PostgreSQL role configured by `USER` must have the `CREATEDB` permission. If needed, connect as a PostgreSQL administrator using `psql` or the PostgreSQL SQL Shell and grant it (replace `postgres` if you changed `USER`):
+
+   ```sql
+   ALTER ROLE postgres CREATEDB;
+   ```
+
+   Django creates a temporary database (normally named `test_<database_name>`), applies the migrations there, and removes it when the test run finishes.
+
+4. **Activate your virtual environment.** Open PowerShell in the project directory and activate the environment where the project requirements are installed. If you created the `env` environment shown above, run:
+
+   ```powershell
+   .\env\Scripts\Activate.ps1
+   ```
+
+5. **Run both test suites.** From PowerShell in the project directory, run:
+
+   ```powershell
+   python manage.py test inventory.tests accounts.tests
+   ```
+
+   This runs the `inventory.tests` and `accounts.tests` suites (`inventory/tests.py` and `accounts/tests.py`). Django applies migrations to its temporary test database, so you do not need to migrate the development database before running these tests. You do not need a separate `.bat` file.
+
+6. **Troubleshoot common errors.** If the connection is refused at `localhost:5432`, check that the PostgreSQL service is running and that `HOST` and `PORT` in `ecommerce/settings.py` match your local server. If Django reports that it cannot create the test database, grant `CREATEDB` to the role configured by `USER` as described above.
 
 ---
 
