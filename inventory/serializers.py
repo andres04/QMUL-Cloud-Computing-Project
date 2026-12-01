@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from .models import Product
-from .models import Cart, CartItem
+from .models import Cart, CartItem, Order, OrderItem
 
 class ProductSerializer(serializers.ModelSerializer):
     owner_username = serializers.ReadOnlyField(source='owner.username')
@@ -46,3 +46,22 @@ class CartSerializer(serializers.ModelSerializer):
         fields = ['id', 'user', 'total_items', 'total_price', 'items', 'updated_at']
 
         read_only_fields = ['id', 'user', 'updated_at']
+
+
+class OrderItemSerializer(serializers.ModelSerializer):
+    subtotal = serializers.ReadOnlyField()
+
+    class Meta:
+        model = OrderItem
+        fields = ['id', 'product', 'product_title', 'price_at_purchase', 'quantity', 'subtotal']
+        read_only_fields = ['id', 'subtotal']
+
+
+class OrderSerializer(serializers.ModelSerializer):
+    items = OrderItemSerializer(many=True, read_only=True)
+    username = serializers.ReadOnlyField(source='user.username')
+
+    class Meta:
+        model = Order
+        fields = ['id', 'user', 'username', 'total_price', 'status','shipping_address', 'items', 'created_at', 'updated_at']
+        read_only_fields = ['id', 'user', 'total_price', 'status', 'created_at', 'updated_at']

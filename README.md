@@ -1,6 +1,6 @@
 # QMUL CloudComputing Luxury Bag Inventory
 
-A Django REST Framework (DRF) backend service that ingests luxury bag inventory data from the [BirkinBagStock Public API](https://birkinbagstock.com/api/v1/inventory) into PostgreSQL, enforces role-based CRUD permissions across **Superusers**, **Merchants**, and **Customers**, provides persistent **Shopping Basket / Cart** endpoints, and includes a superuser-only admin dashboard for visualizing users, baskets, and catalog ownership.
+A Django REST Framework (DRF) backend service that ingests luxury bag inventory data from the [BirkinBagStock Public API](https://birkinbagstock.com/api/v1/inventory) into PostgreSQL, enforces role-based CRUD permissions across **Superusers**, **Merchants**, and **Customers**, provides persistent **Shopping Basket / Cart** and **Checkout / Order** endpoints, and includes a superuser-only admin dashboard for visualizing users, baskets, orders, and catalog ownership.
 
 ---
 
@@ -12,9 +12,10 @@ A Django REST Framework (DRF) backend service that ingests luxury bag inventory 
 - [Running Inventory and Accounts Tests](#running-inventory-and-accounts-tests)
 - [Data Ingestion & Merchant Distribution](#data-ingestion--merchant-distribution)
 - [API Endpoints Reference](#api-endpoints-reference)
-  - [1. Authentication & User Management (`/accounts/`)](#1-authentication--user-management-apiaccounts)
+  - [1. Authentication & User Management (`/accounts/`)](#1-authentication--user-management-accounts)
   - [2. Product Inventory (`/inventory/`)](#2-product-inventory-inventory)
   - [3. Shopping Basket / Cart (`/inventory/cart/`)](#3-shopping-basket--cart-inventorycart)
+  - [4. Checkout & Orders (`/inventory/orders/`)](#4-checkout--orders-inventoryorders)
 - [Testing with `curl`](#testing-with-curl)
 - [Superuser Admin Dashboard](#superuser-admin-dashboard)
 - [Cloud Database Migration (PostgreSQL Dump & Restore)](#cloud-database-migration-postgresql-dump--restore)
@@ -34,13 +35,13 @@ QMUL-Cloud-Computing-Project/
 │   ├── views.py                # Public registration & superuser user management endpoints
 │   ├── urls.py                 # /accounts/* routes
 │   └── admin.py                # Role-badged UserAdmin with owned product counts
-└── inventory/                  # Product catalog, shopping cart, API sync command & Admin
-    ├── models.py               # Product, Cart, and CartItem models
+└── inventory/                  # Product catalog, shopping cart, checkout/orders, API sync & Admin
+    ├── models.py               # Product, Cart, CartItem, Order, and OrderItem models
     ├── permissions.py          # Object-level role permissions (Superuser, Merchant, Customer)
-    ├── serializers.py          # Product, Cart, and CartItem serializers
-    ├── views.py                # ProductViewSet & CartViewSet
-    ├── urls.py                 # /inventory/* and /inventory/cart/* routes
-    ├── admin.py                # Visual ProductAdmin & CartAdmin for superusers
+    ├── serializers.py          # Product, Cart, CartItem, Order, and OrderItem serializers
+    ├── views.py                # ProductViewSet, CartViewSet (including checkout), & OrderViewSet
+    ├── urls.py                 # /inventory/*, /inventory/cart/*, and /inventory/orders/* routes
+    ├── admin.py                # Visual ProductAdmin, CartAdmin & OrderAdmin for superusers
     └── management/
         └── commands/
             └── sync_inventory.py  # Custom command to pull & upsert external API data into PostgreSQL
@@ -52,12 +53,12 @@ QMUL-Cloud-Computing-Project/
 
 All users are automatically assigned to a matching Django `Group` (`customer`, `merchant`, or `superuser`) upon creation or update.
 
-| Role | Product Read (`GET`) | Product Create (`POST`) | Product Update/Delete (`PATCH`/`PUT`/`DELETE`) | Shopping Cart | User Management | Django Admin (`/admin/`) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Unauthenticated** | All products | No | No | No | Register (`customer`/`merchant` only) | No |
-| **Customer** | All products | Own products | Own products only | Own cart | No | No |
-| **Merchant** | All products | Own products | Own products only | Own cart | No | No |
-| **Superuser** | All products | All products | **All products** | Own cart | Full CRUD on all users | **Full visual access** |
+| Role | Product Read (`GET`) | Product Create (`POST`) | Product Update/Delete (`PATCH`/`PUT`/`DELETE`) | Shopping Cart & Checkout | Orders | User Management | Django Admin (`/admin/`) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Unauthenticated** | All products | No | No | No | No | Register (`customer`/`merchant` only) | No |
+| **Customer** | All products | Own products | Own products only | Own cart & checkout | View own orders | No | No |
+| **Merchant** | All products | Own products | Own products only | Own cart & checkout | View own orders | No | No |
+| **Superuser** | All products | All products | **All products** | Own cart & checkout | **View all & update status** | Full CRUD on all users | **Full visual access** |
 
 ---
 
@@ -238,6 +239,19 @@ All cart endpoints require a valid JWT `Authorization: Bearer <ACCESS_TOKEN>` he
 | `PATCH` | `/inventory/cart/update-item/` | Authenticated | `{"product_id": 1, "quantity": 2}` | Set exact item quantity (`0` removes the item from the basket). |
 | `DELETE` | `/inventory/cart/remove/<product_id>/` | Authenticated | — | Remove a specific product from the basket. |
 | `DELETE` | `/inventory/cart/clear/` | Authenticated | — | Remove all items and empty the basket. |
+| `POST` | `/inventory/cart/checkout/` | Authenticated | `{"shipping_address": "London"}` | Atomically converts cart items into an `Order` (`status="pending"`), snapshots purchase prices, and clears the cart. |
+
+---
+
+### 4. Checkout & Orders (`/inventory/orders/`)
+
+Orders are created via `POST /inventory/cart/checkout/` with a default status of `pending` (`pending`, `paid`, `shipped`, `delivered`, `cancelled`).
+
+| Method | Endpoint | Auth / Role Required | Request Body | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `GET` | `/inventory/orders/` | Authenticated | — | List all orders belonging to the current user (Superusers see all orders). |
+| `GET` | `/inventory/orders/<id>/` | Owner or Superuser | — | Retrieve itemized receipt (`product_title`, `price_at_purchase`, `quantity`, `subtotal`) for a specific order. |
+| `PATCH` | `/inventory/orders/<id>/` | Superuser | `{"status": "paid"}` | Update order fulfillment status (`pending`, `paid`, `shipped`, `delivered`, `cancelled`). |
 
 ---
 
@@ -339,6 +353,29 @@ curl -X DELETE [http://127.0.0.1:8000/inventory/cart/clear/](http://127.0.0.1:80
   -H "Authorization: Bearer <ACCESS_TOKEN>"
 ```
 
+### 11. Checkout Cart (`POST`)
+```bash
+curl -X POST [http://127.0.0.1:8000/inventory/cart/checkout/](http://127.0.0.1:8000/inventory/cart/checkout/) \
+  -H "Authorization: Bearer <ACCESS_TOKEN>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "shipping_address": "Pokhara"
+  }'
+```
+
+### 12. View Order History & Update Order Status
+```bash
+# View user's orders
+curl -s [http://127.0.0.1:8000/inventory/orders/](http://127.0.0.1:8000/inventory/orders/) \
+  -H "Authorization: Bearer <ACCESS_TOKEN>" | python -m json.tool
+
+# Superuser: update order status from pending to paid/shipped
+curl -X PATCH [http://127.0.0.1:8000/inventory/orders/1/](http://127.0.0.1:8000/inventory/orders/1/) \
+  -H "Authorization: Bearer <SUPERUSER_ACCESS_TOKEN>" \
+  -H "Content-Type: application/json" \
+  -d '{"status": "paid"}'
+```
+
 ---
 
 ## Superuser Admin Dashboard
@@ -353,6 +390,7 @@ Features included:
 - **Users View:** Color-coded role badges (`Superuser`, `Merchant`, `Customer`), role filters, and live **Products Owned** counters per user.
 - **Products View:** Inline image thumbnails, formatted currency pricing, sidebar filters (`owner`, `size`, `color`, `leather`, `condition`), and inline dropdowns to reassign product ownership between merchants.
 - **Carts View:** Inspect active customer/user shopping carts, item quantities, and computed subtotals.
+- **Orders View:** Inspect submitted customer orders, itemized `OrderItem` purchase snapshots, shipping addresses, and inline status dropdowns (`pending` → `paid` → `shipped` → `delivered`).
 
 ---
 

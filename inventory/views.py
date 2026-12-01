@@ -2,10 +2,12 @@ from django.core.management import call_command
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from .models import Product, Cart, CartItem
+from .models import Product, Cart, CartItem, Order, OrderItem
 from .permissions import ProductRolePermission
-from .serializers import ProductSerializer, CartSerializer
+from .serializers import ProductSerializer, CartSerializer, OrderSerializer
 from django.shortcuts import get_object_or_404
+from django.db import transaction
+from decimal import Decimal
 
 
 
@@ -89,5 +91,57 @@ class CartViewSet(viewsets.ViewSet):
         cart.items.all().delete()
         return Response(CartSerializer(cart).data, status=status.HTTP_200_OK)
 
+    @action(detail=False, methods=['post'])
+    def checkout(self, request):
+        cart = self._get_cart(request.user)
+        cart_items = list(cart.items.select_related('product'))
+
+        if not cart_items:
+            return Response({'error':'Cart is empty'}, status=status.HTTP_400_BAD_REQUEST)
+        shipping_address = request.data.get('shipping_address', '')
+
+        with transaction.atomic():
+            total = Decimal('0.00')
+            order = Order.objects.create(user=request.user, status=Order.Status.PENDING, shipping_address=shipping_address)
+
+            order_items = []
+            for item in cart_items:
+                unit_price = item.product.price if item.product.price is not None else Decimal('0.00')
+                total += unit_price * item.quantity
+
+                order_items.append(OrderItem(
+                    order=order,
+                    product=item.product,
+                    product_title=item.product.title,
+                    price_at_purchase=unit_price,
+                    quantity=item.quantity,
+                ))
+
+            OrderItem.objects.bulk_create(order_items)
+            order.total_price = total
+            order.save(update_fields=['total_price'])
+
+            cart.items.all().delete()
+        return Response(OrderSerializer(order).data, status=status.HTTP_201_CREATED)
+
     
 
+class OrderViewSet(viewsets.ModelViewSet):
+    serializer_class= OrderSerializer
+    permission_classes = [permissions.IsAuthenticated]
+    http_method_names = ['get', 'post', 'head', 'options']
+
+    def get_queryset(self):
+        user = self.request.user
+        if user.is_superuser or getattr(user, 'role', None) == 'superuser':
+            return Order.objects.all().prefetch_related('items').order_by('-created_at')
+        return Order.objects.filter(user=user).prefetch_related('items').order_by('-created_at')
+
+    def update(self, request, *args, **kwargs):
+        if not (request.user.is_superuser or getattr(request.user, 'role', None) == 'superuser'):
+            return Response({
+                'error':'Only Superuser can update order Status'
+            }, status=status.HTTP_403_FORBIDDEN)
+        return super().update(request, *args, **kwargs)
+
+    
