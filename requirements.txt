@@ -5,3 +5,4 @@ django-filter
 djangorestframework-simplejwt 
 requests 
 Pillow
+django-cors-headers
