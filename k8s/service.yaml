@@ -1,9 +1,14 @@
 # Exposes the app to the internet through a Google Cloud load balancer.
 # Incoming requests on port 80 are spread across all bag-app pods.
+# The HTTPS Ingress (k8s/https.yaml) also sends its traffic through here.
 apiVersion: v1
 kind: Service
 metadata:
   name: bag-app-service
+  annotations:
+    # route Ingress traffic straight to pods, and use our health check
+    cloud.google.com/neg: '{"ingress": true}'
+    cloud.google.com/backend-config: '{"default": "bag-backend-config"}'
 spec:
   type: LoadBalancer
   selector:
