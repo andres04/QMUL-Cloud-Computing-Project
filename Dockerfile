@@ -1,0 +1,19 @@
+# Using the slim Python image to keep the container small
+FROM python:3.12-slim
+
+# Everything for the app goes in /app inside the container
+WORKDIR /app
+
+# Install dependencies before copying the code, so Docker can reuse
+# this layer and rebuilds don't reinstall everything each time
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt gunicorn
+
+# Now bring in the actual project code
+COPY . .
+
+# Django will be listening on 8000
+EXPOSE 8000
+
+# runserver is only for development, so gunicorn serves the app here
+CMD ["gunicorn", "ecommerce.wsgi:application", "--bind", "0.0.0.0:8000"]
