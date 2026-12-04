@@ -18,6 +18,6 @@ COPY . .
 EXPOSE 8000
 
 # runserver is only for development, so gunicorn serves the app here.
-# 2 worker processes with 4 threads each lets one pod handle 8 requests
-# at once; requests taking over 30 seconds are cut off
-CMD ["gunicorn", "ecommerce.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2", "--threads", "4", "--timeout", "30"]
+# 2 worker processes with 2 threads each, so a pod serves 4 requests at once.
+# Kept low so 5 pods x 4 = 20 DB connections stays under Cloud SQL's limit
+CMD ["gunicorn", "ecommerce.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2", "--threads", "2", "--timeout", "30"]

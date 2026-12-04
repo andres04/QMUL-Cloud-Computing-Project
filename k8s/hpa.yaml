@@ -1,6 +1,8 @@
 # Horizontal Pod Autoscaler: watches the CPU usage of the bag-app pods
 # and adds more pods when they get busy, then removes them when
-# traffic drops. Keeps at least 2 pods for availability, at most 10.
+# traffic drops. Keeps at least 2 pods for availability.
+# Capped at 5 pods because the db-f1-micro Cloud SQL tier only allows
+# ~25 connections, and each pod opens up to 4 (5 x 4 = 20)
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
@@ -11,7 +13,7 @@ spec:
     kind: Deployment
     name: bag-app
   minReplicas: 2
-  maxReplicas: 10
+  maxReplicas: 5
   metrics:
     - type: Resource
       resource:
