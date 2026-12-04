@@ -1,0 +1,59 @@
+# Runs the Django app as pods on GKE. Each pod has two containers:
+# the app itself, and Google's Cloud SQL Auth Proxy as a sidecar,
+# which gives the app a secure encrypted tunnel to the database.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bag-app
+spec:
+  replicas: 2                      # start with two copies for availability
+  selector:
+    matchLabels:
+      app: bag-app
+  template:
+    metadata:
+      labels:
+        app: bag-app
+    spec:
+      serviceAccountName: bag-ksa  # identity allowed to reach Cloud SQL
+      containers:
+        - name: app
+          image: europe-west2-docker.pkg.dev/bag-inventory-23235/bag-repo/bag-app:v2
+          ports:
+            - containerPort: 8000
+          env:
+            - name: DB_HOST
+              value: "127.0.0.1"   # the proxy sidecar listens locally
+            - name: DB_PORT
+              value: "5432"
+            - name: DB_NAME
+              value: ecommerce_db
+            - name: DEBUG
+              value: "False"
+          envFrom:
+            - secretRef:
+                name: bag-db-secret  # DB user, password and secret key
+          resources:               # needed so the autoscaler can measure CPU
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          readinessProbe:          # only send traffic once the app responds
+            httpGet:
+              path: /inventory/
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+        - name: cloud-sql-proxy
+          image: gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.14.1
+          args:
+            - "--port=5432"
+            - "bag-inventory-23235:europe-west2:bag-db"
+          securityContext:
+            runAsNonRoot: true
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi

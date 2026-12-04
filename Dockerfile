@@ -5,9 +5,11 @@ FROM python:3.12-slim
 WORKDIR /app
 
 # Install dependencies before copying the code, so Docker can reuse
-# this layer and rebuilds don't reinstall everything each time
+# this layer and rebuilds don't reinstall everything each time.
+# psycopg[binary] bundles the PostgreSQL client library, which the
+# slim image doesn't include
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt gunicorn
+RUN pip install --no-cache-dir -r requirements.txt gunicorn "psycopg[binary]"
 
 # Now bring in the actual project code
 COPY . .
