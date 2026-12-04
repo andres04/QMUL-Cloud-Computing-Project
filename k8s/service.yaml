@@ -1,0 +1,13 @@
+# Exposes the app to the internet through a Google Cloud load balancer.
+# Incoming requests on port 80 are spread across all bag-app pods.
+apiVersion: v1
+kind: Service
+metadata:
+  name: bag-app-service
+spec:
+  type: LoadBalancer
+  selector:
+    app: bag-app        # send traffic to any pod with this label
+  ports:
+    - port: 80          # port the public sees
+      targetPort: 8000  # port gunicorn listens on inside the pod
