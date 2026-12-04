@@ -18,7 +18,7 @@ spec:
       serviceAccountName: bag-ksa  # identity allowed to reach Cloud SQL
       containers:
         - name: app
-          image: europe-west2-docker.pkg.dev/bag-inventory-23235/bag-repo/bag-app:v2
+          image: europe-west2-docker.pkg.dev/bag-inventory-23235/bag-repo/bag-app:v3
           ports:
             - containerPort: 8000
           env:
@@ -46,6 +46,8 @@ spec:
               port: 8000
             initialDelaySeconds: 10
             periodSeconds: 10
+            timeoutSeconds: 5      # allow slower responses under load
+            failureThreshold: 3    # don't drop a pod after one slow check
         - name: cloud-sql-proxy
           image: gcr.io/cloud-sql-connectors/cloud-sql-proxy:2.14.1
           args:

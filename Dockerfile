@@ -17,5 +17,7 @@ COPY . .
 # Django will be listening on 8000
 EXPOSE 8000
 
-# runserver is only for development, so gunicorn serves the app here
-CMD ["gunicorn", "ecommerce.wsgi:application", "--bind", "0.0.0.0:8000"]
+# runserver is only for development, so gunicorn serves the app here.
+# 2 worker processes with 4 threads each lets one pod handle 8 requests
+# at once; requests taking over 30 seconds are cut off
+CMD ["gunicorn", "ecommerce.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "2", "--threads", "4", "--timeout", "30"]
