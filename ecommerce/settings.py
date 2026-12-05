@@ -28,6 +28,12 @@ DEBUG = os.environ.get('DEBUG', 'False') == 'True'
 # Which web addresses the app will answer on (set per environment)
 ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', '*').split(',')
 
+# Google's HTTPS load balancer handles TLS and forwards plain HTTP to the pods,
+# adding an X-Forwarded-Proto header. This lets Django know the original
+# request was HTTPS, so the links it generates use https://
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+CSRF_TRUSTED_ORIGINS = ['https://34-95-105-139.sslip.io']
+
 
 # Application definition
 

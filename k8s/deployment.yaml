@@ -18,7 +18,7 @@ spec:
       serviceAccountName: bag-ksa  # identity allowed to reach Cloud SQL
       containers:
         - name: app
-          image: europe-west2-docker.pkg.dev/bag-inventory-23235/bag-repo/bag-app:v4
+          image: europe-west2-docker.pkg.dev/bag-inventory-23235/bag-repo/bag-app:v5
           ports:
             - containerPort: 8000
           env:
