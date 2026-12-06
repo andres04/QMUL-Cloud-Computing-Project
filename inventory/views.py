@@ -2,7 +2,7 @@ from django.core.management import call_command
 from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from .models import Product, Cart, CartItem, Order, OrderItem
+from .models import Product, Cart, CartItem, Order, OrderItem, Stock
 from .permissions import ProductRolePermission
 from .serializers import ProductSerializer, CartSerializer, OrderSerializer
 from django.shortcuts import get_object_or_404
@@ -108,6 +108,14 @@ class CartViewSet(viewsets.ViewSet):
             for item in cart_items:
                 unit_price = item.product.price if item.product.price is not None else Decimal('0.00')
                 total += unit_price * item.quantity
+
+                # Deduct stock for product in Stock table
+                stock_rec, _ = Stock.objects.get_or_create(
+                    product=item.product,
+                    defaults={'merchant': item.product.owner or request.user, 'quantity': 10}
+                )
+                stock_rec.quantity = max(0, stock_rec.quantity - item.quantity)
+                stock_rec.save()
 
                 order_items.append(OrderItem(
                     order=order,

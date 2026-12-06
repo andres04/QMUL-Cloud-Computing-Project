@@ -15,11 +15,10 @@ class Product(models.Model):
         related_name='products',
     )
 
-
     title = models.CharField(max_length=500)
     size = models.IntegerField(null=True, blank=True)
     color = models.CharField(max_length=255, null=True, blank=True)
-    leather =  models.CharField(max_length=255, null=True, blank=True)
+    leather = models.CharField(max_length=255, null=True, blank=True)
     condition = models.CharField(max_length=255, null=True, blank=True)
     price = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
     image = models.URLField(max_length=1000, blank=True, default='')
@@ -27,13 +26,32 @@ class Product(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
+    @property
+    def stock(self):
+        try:
+            return self.stock_info.quantity
+        except Exception:
+            return 10
 
     def __str__(self):
         return f"{self.title} - {self.color or 'N/A'} ({self.size or 'N/A'})"
 
 
+class Stock(models.Model):
+    product = models.OneToOneField(Product, on_delete=models.CASCADE, related_name='stock_info')
+    merchant = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='stocks')
+    quantity = models.PositiveIntegerField(default=10)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ('product', 'merchant')
+
+    def __str__(self):
+        return f"Stock for {self.product.title} ({self.merchant.username}): {self.quantity}"
+
+
 class Cart(models.Model):
-    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE,related_name='cart')
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='cart')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -50,7 +68,7 @@ class Cart(models.Model):
 
 
 class CartItem(models.Model):
-    cart=models.ForeignKey(Cart, on_delete=models.CASCADE, related_name='items')
+    cart = models.ForeignKey(Cart, on_delete=models.CASCADE, related_name='items')
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='Cart_items')
     quantity = models.PositiveIntegerField(default=1)
     added_at = models.DateTimeField(auto_now_add=True)
@@ -85,7 +103,8 @@ class Order(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
-        return(f"Order {self.id} by {self.user.username} -(${self.total_price}) {self.status}")
+        return f"Order {self.id} by {self.user.username} -(${self.total_price}) {self.status}"
+
 
 class OrderItem(models.Model):
     order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name='items')
@@ -102,4 +121,3 @@ class OrderItem(models.Model):
 
     def __str__(self):
         return f"{self.quantity} x {self.product_title} (Order #{self.order.id})"
-    
