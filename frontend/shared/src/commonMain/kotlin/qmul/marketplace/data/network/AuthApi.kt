@@ -6,6 +6,13 @@ import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class TokenRefreshRequestDto(
+    @SerialName("refresh") val refresh: String
+)
 
 class AuthApi(
     private val client: HttpClient,
@@ -22,6 +29,13 @@ class AuthApi(
         return client.post("$baseUrl/accounts/register/") {
             contentType(ContentType.Application.Json)
             setBody(request)
+        }.body()
+    }
+
+    suspend fun refreshToken(refresh: String): LoginResponseDto {
+        return client.post("$baseUrl/accounts/token/refresh/") {
+            contentType(ContentType.Application.Json)
+            setBody(TokenRefreshRequestDto(refresh = refresh))
         }.body()
     }
 }

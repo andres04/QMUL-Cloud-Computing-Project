@@ -25,6 +25,7 @@ import qmul.marketplace.domain.usecase.LogoutUseCase
 import qmul.marketplace.domain.usecase.ProcessPaymentUseCase
 import qmul.marketplace.domain.usecase.RemoveFromCartUseCase
 import qmul.marketplace.domain.usecase.SignUpUseCase
+import qmul.marketplace.domain.usecase.SyncCartUseCase
 import qmul.marketplace.domain.usecase.UpdateCartQuantityUseCase
 import qmul.marketplace.domain.usecase.UpdateProductUseCase
 import qmul.marketplace.domain.usecase.ValidateAddressUseCase
@@ -60,6 +61,7 @@ object DomainDI {
     fun provideUpdateCartQuantityUseCase(cartRepository: CartRepository) = UpdateCartQuantityUseCase(cartRepository)
     fun provideRemoveFromCartUseCase(cartRepository: CartRepository) = RemoveFromCartUseCase(cartRepository)
     fun provideClearCartUseCase(cartRepository: CartRepository) = ClearCartUseCase(cartRepository)
+    fun provideSyncCartUseCase(cartRepository: CartRepository) = SyncCartUseCase(cartRepository)
     fun provideValidateCreditCardUseCase(checkoutRepository: CheckoutRepository) = ValidateCreditCardUseCase(checkoutRepository)
     fun provideValidateAddressUseCase(checkoutRepository: CheckoutRepository) = ValidateAddressUseCase(checkoutRepository)
     fun provideProcessPaymentUseCase(checkoutRepository: CheckoutRepository) = ProcessPaymentUseCase(checkoutRepository)
@@ -86,6 +88,7 @@ val domainModule = module {
     factory { DomainDI.provideUpdateCartQuantityUseCase(get()) }
     factory { DomainDI.provideRemoveFromCartUseCase(get()) }
     factory { DomainDI.provideClearCartUseCase(get()) }
+    factory { DomainDI.provideSyncCartUseCase(get()) }
     factory { DomainDI.provideValidateCreditCardUseCase(get()) }
     factory { DomainDI.provideValidateAddressUseCase(get()) }
     factory { DomainDI.provideProcessPaymentUseCase(get()) }

@@ -10,7 +10,7 @@ class GetCartUseCase(private val cartRepository: CartRepository) {
 }
 
 class AddToCartUseCase(private val cartRepository: CartRepository) {
-    suspend operator fun invoke(product: Product) = cartRepository.addToCart(product)
+    suspend operator fun invoke(product: Product, quantity: Int = 1) = cartRepository.addToCart(product, quantity)
 }
 
 class UpdateCartQuantityUseCase(private val cartRepository: CartRepository) {
@@ -23,4 +23,8 @@ class RemoveFromCartUseCase(private val cartRepository: CartRepository) {
 
 class ClearCartUseCase(private val cartRepository: CartRepository) {
     suspend operator fun invoke() = cartRepository.clearCart()
+}
+
+class SyncCartUseCase(private val cartRepository: CartRepository) {
+    suspend operator fun invoke() = cartRepository.syncOnlineCart()
 }

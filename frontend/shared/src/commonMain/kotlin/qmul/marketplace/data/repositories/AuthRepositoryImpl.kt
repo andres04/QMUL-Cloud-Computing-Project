@@ -1,6 +1,9 @@
 package qmul.marketplace.data.repositories
 
 import io.ktor.client.plugins.ClientRequestException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import qmul.marketplace.data.network.AuthApi
 import qmul.marketplace.data.network.LoginRequestDto
 import qmul.marketplace.data.network.RegisterRequestDto
@@ -10,6 +13,7 @@ import qmul.marketplace.domain.model.Role
 import qmul.marketplace.domain.model.SignUpData
 import qmul.marketplace.domain.model.User
 import qmul.marketplace.domain.repository.AuthRepository
+import qmul.marketplace.navigation.Destination
 
 class AuthRepositoryImpl(
     private val authApi: AuthApi,
@@ -17,7 +21,12 @@ class AuthRepositoryImpl(
 ) : AuthRepository {
 
     private var savedToken: String? = null
+    private var savedRefreshToken: String? = null
     private var currentUser: User? = null
+    private var returnDestination: Destination? = null
+
+    private val _currentUserFlow = MutableStateFlow<User?>(null)
+    override val currentUserFlow: StateFlow<User?> = _currentUserFlow.asStateFlow()
 
     init {
         try {
@@ -37,11 +46,44 @@ class AuthRepositoryImpl(
                     merchantName = if (isMerchant) "${session.username}'s Shop" else null
                 )
                 savedToken = session.token
+                savedRefreshToken = session.refreshToken
                 currentUser = restoredUser
+                _currentUserFlow.value = restoredUser
             }
         } catch (e: Throwable) {
             savedToken = null
+            savedRefreshToken = null
             currentUser = null
+            _currentUserFlow.value = null
+        }
+    }
+
+    override fun setReturnDestination(destination: Destination?) {
+        returnDestination = destination
+    }
+
+    override fun getReturnDestination(): Destination? {
+        return returnDestination
+    }
+
+    override suspend fun refreshTokenSilently(): Boolean {
+        val refresh = savedRefreshToken ?: sessionStorage.getSession()?.refreshToken ?: return false
+        return try {
+            val response = authApi.refreshToken(refresh)
+            val newAccess = response.access
+            val newRefresh = response.refresh ?: refresh
+            savedToken = newAccess
+            savedRefreshToken = newRefresh
+            val updatedUser = currentUser?.copy(token = newAccess)
+            currentUser = updatedUser
+            _currentUserFlow.value = updatedUser
+            val username = updatedUser?.username ?: "user"
+            val role = updatedUser?.role?.name ?: "CUSTOMER"
+            sessionStorage.saveSession(username, newAccess, role, newRefresh)
+            true
+        } catch (e: Throwable) {
+            logout()
+            false
         }
     }
 
@@ -63,6 +105,7 @@ class AuthRepositoryImpl(
                 )
 
                 val token = loginResponse.access
+                val refreshToken = loginResponse.refresh
                 val isMerchant = inputUser.contains("merchant", ignoreCase = true) || inputUser.equals("bob", ignoreCase = true)
                 val role = if (isMerchant) Role.MERCHANT else Role.CUSTOMER
 
@@ -75,8 +118,10 @@ class AuthRepositoryImpl(
                 )
 
                 savedToken = token
+                savedRefreshToken = refreshToken
                 currentUser = user
-                sessionStorage.saveSession(user.username, token, role.name)
+                _currentUserFlow.value = user
+                sessionStorage.saveSession(user.username, token, role.name, refreshToken)
                 user
             } catch (e: ClientRequestException) {
                 if (e.response.status.value == 401) {
@@ -119,6 +164,7 @@ class AuthRepositoryImpl(
                 )
 
                 val token = loginResponse.access
+                val refreshToken = loginResponse.refresh
                 val user = User(
                     id = registerResponse.id.toString(),
                     username = registerResponse.username,
@@ -128,8 +174,10 @@ class AuthRepositoryImpl(
                 )
 
                 savedToken = token
+                savedRefreshToken = refreshToken
                 currentUser = user
-                sessionStorage.saveSession(user.username, token, Role.CUSTOMER.name)
+                _currentUserFlow.value = user
+                sessionStorage.saveSession(user.username, token, Role.CUSTOMER.name, refreshToken)
                 user
             } catch (e: ClientRequestException) {
                 if (e.response.status.value == 400) {
@@ -147,7 +195,9 @@ class AuthRepositoryImpl(
 
     override suspend fun logout() {
         savedToken = null
+        savedRefreshToken = null
         currentUser = null
+        _currentUserFlow.value = null
         sessionStorage.clearSession()
     }
 

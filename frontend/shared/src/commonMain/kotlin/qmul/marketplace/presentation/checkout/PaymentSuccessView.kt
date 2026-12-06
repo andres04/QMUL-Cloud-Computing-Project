@@ -1,10 +1,8 @@
 package qmul.marketplace.presentation.checkout
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import org.koin.compose.koinInject
+import qmul.marketplace.domain.model.OrderResult
 import qmul.marketplace.navigation.Destination
 
 /**
@@ -12,15 +10,23 @@ import qmul.marketplace.navigation.Destination
  */
 @Composable
 fun PaymentSuccessView(
+    orderId: String,
+    totalAmount: Double,
+    itemCount: Int,
+    date: String,
     onNavigate: (Destination) -> Unit = {},
     onBack: () -> Unit = {},
-    modifier: Modifier = Modifier,
-    viewModel: CheckoutViewModel = koinInject()
+    modifier: Modifier = Modifier
 ) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val orderResult = OrderResult(
+        orderId = orderId,
+        totalAmount = totalAmount,
+        itemCount = itemCount,
+        date = date
+    )
 
     PaymentSuccessScreen(
-        orderResult = uiState.lastOrderResult,
+        orderResult = orderResult,
         onNavigateToOrders = { onNavigate(Destination.Orders) },
         onNavigateToCatalog = onBack,
         modifier = modifier

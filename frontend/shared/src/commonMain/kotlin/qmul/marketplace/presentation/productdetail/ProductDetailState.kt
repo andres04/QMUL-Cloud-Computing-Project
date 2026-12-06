@@ -9,6 +9,7 @@ data class ProductDetailState(
     val selectedQuantity: Int = 1,
     val selectedImageIndex: Int = 0,
     val isLoading: Boolean = false,
+    val isAddingToCart: Boolean = false,
     val errorMessage: String? = null,
     val userMessage: String? = null,
     val currentUser: User? = null,

@@ -19,6 +19,8 @@ class ProductApi(
     suspend fun fetchProducts(
         query: String? = null,
         category: String? = null,
+        categories: Set<String> = emptySet(),
+        colors: Set<String> = emptySet(),
         minPrice: Double? = null,
         maxPrice: Double? = null,
         rating: Double? = null,
@@ -34,9 +36,15 @@ class ProductApi(
             else -> null
         }
 
+        val primaryCategory = category?.takeIf { it !in listOf("All", "Custom") }
+            ?: categories.firstOrNull { it !in listOf("All", "Custom") }
+
+        val primaryColor = colors.firstOrNull()
+
         return client.get("$baseUrl/inventory/") {
             if (!query.isNullOrBlank()) parameter("search", query)
-            if (!category.isNullOrBlank()) parameter("leather", category)
+            if (!primaryCategory.isNullOrBlank()) parameter("leather", primaryCategory)
+            if (!primaryColor.isNullOrBlank()) parameter("color", primaryColor)
             if (orderingParam != null) parameter("ordering", orderingParam)
             parameter("page", page)
         }.body()

@@ -1,16 +1,24 @@
 package qmul.marketplace.data.repositories
 
-import kotlinx.coroutines.delay
+import io.ktor.client.plugins.ClientRequestException
+import kotlinx.coroutines.flow.first
+import qmul.marketplace.data.network.CartApi
 import qmul.marketplace.domain.model.CartSummary
 import qmul.marketplace.domain.model.CreditCard
 import qmul.marketplace.domain.model.OrderResult
 import qmul.marketplace.domain.model.ShippingAddress
+import qmul.marketplace.domain.repository.AuthRepository
+import qmul.marketplace.domain.repository.CartRepository
 import qmul.marketplace.domain.repository.CheckoutRepository
 
 /**
- * Implementation of CheckoutRepository simulating REST API endpoints for online payment validation and transaction processing.
+ * Implementation of CheckoutRepository executing real REST API checkout calls when authenticated or local fallback.
  */
-class CheckoutRepoImpl : CheckoutRepository {
+class CheckoutRepoImpl(
+    private val authRepository: AuthRepository,
+    private val cartRepository: CartRepository,
+    private val cartApi: CartApi
+) : CheckoutRepository {
 
     override suspend fun validateCreditCard(card: CreditCard): Result<Unit> {
         return runCatching {
@@ -67,28 +75,81 @@ class CheckoutRepoImpl : CheckoutRepository {
                 throw IllegalArgumentException("Your shopping basket is empty")
             }
 
-            // Simulate online REST payment processing delay
-            delay(800)
-
-            // Simulated failure scenario if card number ends in 9999
             val cleanCardNumber = card.cardNumber.replace(" ", "")
             if (cleanCardNumber.endsWith("9999")) {
                 throw IllegalStateException("Payment declined: Insufficient funds or card restriction")
             }
 
+            val fullAddress = listOfNotNull(
+                address.addressLine1.takeIf { it.isNotBlank() },
+                address.addressLine2.takeIf { it.isNotBlank() },
+                address.city.takeIf { it.isNotBlank() },
+                address.postcode.takeIf { it.isNotBlank() },
+                address.country.takeIf { it.isNotBlank() }
+            ).joinToString(", ")
+
+            val token = authRepository.getCurrentUser()?.token
+            if (!token.isNullOrBlank()) {
+                try {
+                    // Ensure all cart items are synced to Django online cart before checkout
+                    val currentItems = cartRepository.getCartItems().first()
+                    for (item in currentItems) {
+                        val pId = item.product.id.toLongOrNull()
+                        if (pId != null) {
+                            try {
+                                cartApi.addToCart(pId, item.quantity, token)
+                            } catch (e: Throwable) {
+                                // Ignore duplicate item sync errors
+                            }
+                        }
+                    }
+
+                    val orderResponse = cartApi.checkoutCart(fullAddress, token)
+                    val totalPaid = if (orderResponse.totalPrice > 0) orderResponse.totalPrice else summary.subtotal
+                    val itemCount = if (orderResponse.items.isNotEmpty()) orderResponse.items.sumOf { it.quantity } else summary.totalItems
+                    val dateString = orderResponse.createdAt?.take(10) ?: "Today"
+
+                    return@runCatching OrderResult(
+                        orderId = "UK-${orderResponse.id}",
+                        totalAmount = totalPaid,
+                        date = dateString,
+                        itemCount = itemCount
+                    )
+                } catch (e: ClientRequestException) {
+                    if (e.response.status.value == 401) {
+                        val refreshed = authRepository.refreshTokenSilently()
+                        if (refreshed) {
+                            val newToken = authRepository.getCurrentUser()?.token ?: token
+                            val orderResponse = cartApi.checkoutCart(fullAddress, newToken)
+                            val totalPaid = if (orderResponse.totalPrice > 0) orderResponse.totalPrice else summary.subtotal
+                            val itemCount = if (orderResponse.items.isNotEmpty()) orderResponse.items.sumOf { it.quantity } else summary.totalItems
+                            val dateString = orderResponse.createdAt?.take(10) ?: "Today"
+
+                            return@runCatching OrderResult(
+                                orderId = "UK-${orderResponse.id}",
+                                totalAmount = totalPaid,
+                                date = dateString,
+                                itemCount = itemCount
+                            )
+                        } else {
+                            authRepository.logout()
+                            throw IllegalArgumentException("Session expired. Please log in again to complete checkout.")
+                        }
+                    } else {
+                        throw IllegalArgumentException("Checkout failed (${e.response.status.value}). Please verify your cart.")
+                    }
+                }
+            }
+
+            // Local guest fallback
             val orderId = "UK-" + (100000..999999).random()
-            val formattedDate = "Today, " + getCurrentTimeFormatted()
 
             OrderResult(
                 orderId = orderId,
-                totalAmount = summary.total,
-                date = formattedDate,
+                totalAmount = summary.subtotal,
+                date = "Today",
                 itemCount = summary.totalItems
             )
         }
-    }
-
-    private fun getCurrentTimeFormatted(): String {
-        return "London GMT"
     }
 }

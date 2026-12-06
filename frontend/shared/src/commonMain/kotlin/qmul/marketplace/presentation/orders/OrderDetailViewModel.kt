@@ -7,10 +7,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import qmul.marketplace.domain.usecase.GetCurrentUserUseCase
 import qmul.marketplace.domain.usecase.GetOrderDetailUseCase
+import qmul.marketplace.domain.usecase.LogoutUseCase
 
 class OrderDetailViewModel(
-    private val getOrderDetailUseCase: GetOrderDetailUseCase
+    private val getOrderDetailUseCase: GetOrderDetailUseCase,
+    private val getCurrentUserUseCase: GetCurrentUserUseCase,
+    private val logoutUseCase: LogoutUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(OrderDetailState())
@@ -18,7 +22,16 @@ class OrderDetailViewModel(
 
     private var currentOrderId: String? = null
 
+    init {
+        syncSession()
+    }
+
+    fun syncSession() {
+        _uiState.update { it.copy(currentUser = getCurrentUserUseCase()) }
+    }
+
     fun loadOrder(orderId: String) {
+        syncSession()
         if (currentOrderId == orderId && _uiState.value.orderDetail != null) return
         currentOrderId = orderId
 
@@ -38,7 +51,7 @@ class OrderDetailViewModel(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = error.message ?: "Failed to load order detail"
+                            errorMessage = error.message ?: "Order not found"
                         )
                     }
                 }
@@ -52,6 +65,13 @@ class OrderDetailViewModel(
             OrderDetailEvents.OnDismissError -> {
                 _uiState.update { it.copy(errorMessage = null) }
             }
+        }
+    }
+
+    fun logout() {
+        viewModelScope.launch {
+            logoutUseCase()
+            _uiState.update { it.copy(currentUser = null) }
         }
     }
 }

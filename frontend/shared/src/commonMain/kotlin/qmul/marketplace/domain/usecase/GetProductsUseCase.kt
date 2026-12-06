@@ -12,7 +12,7 @@ class GetProductsUseCase(
         filter: ProductFilter? = null,
         sortBy: String? = null,
         page: Int = 1,
-        pageSize: Int = 20
+        pageSize: Int = 8
     ): Result<ProductPage> {
         return productRepository.getProducts(
             query = query,

@@ -35,9 +35,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
 import qmul.marketplace.domain.model.CartItem
 import qmul.marketplace.domain.model.Product
+import qmul.marketplace.presentation.components.ShimmerAsyncImage
 
 /**
  * Cart item card rendering product image via Coil 3.
@@ -71,7 +71,7 @@ fun BasketItemCard(
                     .border(1.dp, Color(0xFFCBD5E1), RoundedCornerShape(6.dp))
             ) {
                 if (cartItem.product.imageUrl.isNotBlank()) {
-                    AsyncImage(
+                    ShimmerAsyncImage(
                         model = cartItem.product.imageUrl,
                         contentDescription = cartItem.product.title,
                         contentScale = ContentScale.Crop,

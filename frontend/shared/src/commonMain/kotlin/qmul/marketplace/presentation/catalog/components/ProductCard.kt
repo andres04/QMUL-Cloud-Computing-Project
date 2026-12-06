@@ -23,6 +23,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -41,8 +42,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
 import qmul.marketplace.domain.model.Product
+import qmul.marketplace.presentation.components.ShimmerAsyncImage
 
 /**
  * Product card component rendering image via Coil 3, hover shadow effect, title underline, standard Material ripple click, and add-to-cart action.
@@ -52,6 +53,7 @@ fun ProductCard(
     product: Product,
     onAddToCart: (Product) -> Unit,
     modifier: Modifier = Modifier,
+    isAdding: Boolean = false,
     onProductClick: (Product) -> Unit = {}
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -93,7 +95,7 @@ fun ProductCard(
                     .border(1.dp, Color(0xFFCBD5E1), RoundedCornerShape(4.dp))
             ) {
                 if (product.imageUrl.isNotBlank()) {
-                    AsyncImage(
+                    ShimmerAsyncImage(
                         model = product.imageUrl,
                         contentDescription = product.title,
                         contentScale = ContentScale.Crop,
@@ -166,21 +168,29 @@ fun ProductCard(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Add to Cart Button
+            // Add to Cart Button with Circular Progress Indicator
             Button(
                 onClick = { onAddToCart(product) },
+                enabled = !isAdding,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(38.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1E293B)),
                 shape = RoundedCornerShape(6.dp)
             ) {
-                Text(
-                    text = "Add to cart",
-                    color = Color.White,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium
-                )
+                if (isAdding) {
+                    CircularProgressIndicator(
+                        color = Color.White,
+                        modifier = Modifier.size(16.dp)
+                    )
+                } else {
+                    Text(
+                        text = "Add to cart",
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
             }
         }
     }

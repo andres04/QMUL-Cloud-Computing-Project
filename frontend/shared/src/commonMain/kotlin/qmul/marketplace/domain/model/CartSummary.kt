@@ -12,8 +12,8 @@ data class CartSummary(
             val subtotal = items.sumOf { it.totalPrice }
             val totalItems = items.sumOf { it.quantity }
             val deliveryFee = if (subtotal > 75.0 || items.isEmpty()) 0.0 else 10.0
-            val estimatedTax = subtotal * 0.08
-            val total = subtotal + deliveryFee + estimatedTax
+            val estimatedTax = 0.0
+            val total = subtotal + deliveryFee
 
             return CartSummary(
                 subtotal = subtotal,

@@ -14,6 +14,7 @@ import qmul.marketplace.domain.usecase.GetCartUseCase
 import qmul.marketplace.domain.usecase.GetCurrentUserUseCase
 import qmul.marketplace.domain.usecase.LogoutUseCase
 import qmul.marketplace.domain.usecase.RemoveFromCartUseCase
+import qmul.marketplace.domain.usecase.SyncCartUseCase
 import qmul.marketplace.domain.usecase.UpdateCartQuantityUseCase
 
 class BasketViewModel(
@@ -22,7 +23,8 @@ class BasketViewModel(
     private val removeFromCartUseCase: RemoveFromCartUseCase,
     private val clearCartUseCase: ClearCartUseCase,
     private val getCurrentUserUseCase: GetCurrentUserUseCase,
-    private val logoutUseCase: LogoutUseCase
+    private val logoutUseCase: LogoutUseCase,
+    private val syncCartUseCase: SyncCartUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(BasketState())
@@ -35,6 +37,9 @@ class BasketViewModel(
 
     fun syncSession() {
         _uiState.update { it.copy(currentUser = getCurrentUserUseCase()) }
+        viewModelScope.launch {
+            syncCartUseCase()
+        }
     }
 
     fun onEvent(event: BasketEvents) {

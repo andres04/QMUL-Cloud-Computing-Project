@@ -28,6 +28,8 @@ fun OrderDetailView(
     OrderDetailScreen(
         state = uiState,
         onBackClick = onBack,
+        onNavigate = onNavigate,
+        onLogout = { viewModel.logout() },
         modifier = modifier
     )
 }

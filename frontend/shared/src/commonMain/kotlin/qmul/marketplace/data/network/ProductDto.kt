@@ -7,27 +7,26 @@ import qmul.marketplace.domain.model.Product
 @Serializable
 data class ProductDto(
     @SerialName("id") val id: Long,
-    @SerialName("external_id") val externalId: String? = null,
-    @SerialName("owner_username") val ownerUsername: String? = null,
     @SerialName("title") val title: String? = null,
+    @SerialName("price") val price: String? = null,
     @SerialName("size") val size: Int? = null,
     @SerialName("color") val color: String? = null,
     @SerialName("leather") val leather: String? = null,
     @SerialName("condition") val condition: String? = null,
-    @SerialName("price") val price: String? = null,
     @SerialName("image") val image: String? = null,
-    @SerialName("created_at") val createdAt: String? = null,
-    @SerialName("updated_at") val updatedAt: String? = null
+    @SerialName("owner_username") val ownerUsername: String? = null,
+    @SerialName("merchant_name") val merchantName: String? = null,
+    @SerialName("stock") val stock: Int? = 10
 ) {
     fun toDomain(): Product = Product(
         id = id.toString(),
         title = title ?: "Product #$id",
         price = price?.toDoubleOrNull() ?: 0.0,
-        rating = 3.0, // Default rating as requested when missing from REST service
-        imageUrl = if (!image.isNullOrBlank()) image else "https://images.unsplash.com/photo-1584100936595-c0654b55a2e2?w=600&auto=format&fit=crop",
+        rating = 3.0,
+        imageUrl = image ?: "",
         category = leather ?: "Bags",
-        merchantName = ownerUsername ?: "QMUL Merchant",
-        stock = 10
+        merchantName = ownerUsername ?: merchantName ?: "QMUL Merchant",
+        stock = stock ?: 10
     )
 }
 
@@ -45,6 +44,9 @@ data class CreateProductRequestDto(
 @Serializable
 data class DjangoPaginatedResponseDto<T>(
     @SerialName("count") val count: Int = 0,
+    @SerialName("total_pages") val totalPages: Int? = null,
+    @SerialName("page_size") val pageSize: Int? = null,
+    @SerialName("current_page") val currentPage: Int? = null,
     @SerialName("next") val next: String? = null,
     @SerialName("previous") val previous: String? = null,
     @SerialName("results") val results: List<T> = emptyList()

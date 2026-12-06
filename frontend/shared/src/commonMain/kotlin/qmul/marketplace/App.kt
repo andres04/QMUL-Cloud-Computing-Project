@@ -165,6 +165,10 @@ private fun RenderDestination(
         }
         is Destination.PaymentSuccess -> {
             PaymentSuccessView(
+                orderId = destination.orderId,
+                totalAmount = destination.totalAmount,
+                itemCount = destination.itemCount,
+                date = destination.date,
                 onNavigate = onNavigate,
                 onBack = onBack
             )

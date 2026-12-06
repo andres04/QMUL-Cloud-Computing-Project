@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -37,7 +38,9 @@ class FakeCartRepository : CartRepository {
 
     override fun getCartItems(): Flow<List<CartItem>> = _items.asStateFlow()
 
-    override suspend fun addToCart(product: Product) {}
+    override suspend fun addToCart(product: Product, quantity: Int) {}
+
+    override suspend fun syncOnlineCart() {}
 
     override suspend fun updateQuantity(productId: String, quantity: Int) {
         _items.update { list ->
@@ -55,11 +58,15 @@ class FakeCartRepository : CartRepository {
 }
 
 class FakeBasketAuthRepository : AuthRepository {
+    override val currentUserFlow: StateFlow<User?> = MutableStateFlow<User?>(null).asStateFlow()
     override suspend fun login(credentials: AuthCredentials): Result<User> = Result.success(User("1", "alice", "token"))
     override suspend fun signUp(data: SignUpData): Result<User> = Result.success(User("1", "alice", "token"))
     override fun isLoggedIn(): Boolean = false
     override fun getCurrentUser(): User? = null
     override suspend fun logout() {}
+    override fun setReturnDestination(destination: qmul.marketplace.navigation.Destination?) {}
+    override fun getReturnDestination(): qmul.marketplace.navigation.Destination? = null
+    override suspend fun refreshTokenSilently(): Boolean = false
 }
 
 class BasketViewModelTest {
@@ -79,6 +86,7 @@ class BasketViewModelTest {
             val clearCartUseCase = ClearCartUseCase(fakeRepo)
             val getCurrentUserUseCase = GetCurrentUserUseCase(fakeAuthRepo)
             val logoutUseCase = LogoutUseCase(fakeAuthRepo)
+            val syncCartUseCase = qmul.marketplace.domain.usecase.SyncCartUseCase(fakeRepo)
 
             val viewModel = BasketViewModel(
                 getCartUseCase,
@@ -86,7 +94,8 @@ class BasketViewModelTest {
                 removeItemUseCase,
                 clearCartUseCase,
                 getCurrentUserUseCase,
-                logoutUseCase
+                logoutUseCase,
+                syncCartUseCase
             )
 
             testDispatcher.scheduler.advanceUntilIdle()
@@ -115,7 +124,8 @@ class BasketViewModelTest {
                 RemoveFromCartUseCase(fakeRepo),
                 ClearCartUseCase(fakeRepo),
                 GetCurrentUserUseCase(fakeAuthRepo),
-                LogoutUseCase(fakeAuthRepo)
+                LogoutUseCase(fakeAuthRepo),
+                qmul.marketplace.domain.usecase.SyncCartUseCase(fakeRepo)
             )
 
             testDispatcher.scheduler.advanceUntilIdle()

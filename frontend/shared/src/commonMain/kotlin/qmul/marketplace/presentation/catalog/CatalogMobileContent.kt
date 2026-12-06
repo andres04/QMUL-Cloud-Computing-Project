@@ -202,6 +202,7 @@ fun CatalogMobileContent(
                         items(state.products) { product ->
                             ProductCard(
                                 product = product,
+                                isAdding = (state.addingProductId == product.id),
                                 onAddToCart = { onEvent(CatalogEvents.OnAddToCart(it)) },
                                 onProductClick = { onNavigate(Destination.ProductDetail(it.id)) }
                             )

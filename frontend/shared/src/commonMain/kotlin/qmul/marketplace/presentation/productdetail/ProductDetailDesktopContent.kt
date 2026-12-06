@@ -73,6 +73,7 @@ fun ProductDetailDesktopContent(
             onLoginClick = { onNavigate(Destination.Login) },
             onLogoutClick = { onEvent(ProductDetailEvents.OnLogout) },
             onMyOrdersClick = { onNavigate(Destination.Orders) },
+            onDashboardClick = { onNavigate(Destination.MerchantDashboard) },
             onBasketClick = { onNavigate(Destination.Basket) }
         )
 
@@ -209,7 +210,32 @@ fun ProductDetailDesktopContent(
                         onQuantityChanged = { onEvent(ProductDetailEvents.OnQuantityChanged(it)) }
                     )
 
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    // Total Price Row calculated from Quantity
+                    val totalPrice = (detail.price * state.selectedQuantity).let { (it * 100).toInt() / 100.0 }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "Total Price:",
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = Color(0xFF64748B)
+                        )
+                        Spacer(modifier = Modifier.weight(1f))
+                        Text(
+                            text = "£$totalPrice",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF0F172A)
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
 
                     // Action Buttons Row ("Add to basket" + "Buy now")
                     Row(
@@ -217,25 +243,33 @@ fun ProductDetailDesktopContent(
                     ) {
                         Button(
                             onClick = { onEvent(ProductDetailEvents.OnAddToCart) },
+                            enabled = !state.isAddingToCart,
                             modifier = Modifier
                                 .weight(1.2f)
                                 .height(44.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0891B2)),
                             shape = RoundedCornerShape(6.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.ShoppingCart,
-                                contentDescription = "Add to basket",
-                                tint = Color.White,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "Add to basket",
-                                color = Color.White,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold
-                            )
+                            if (state.isAddingToCart) {
+                                CircularProgressIndicator(
+                                    color = Color.White,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Default.ShoppingCart,
+                                    contentDescription = "Add to basket",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "Add to basket",
+                                    color = Color.White,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
 
                         Spacer(modifier = Modifier.width(12.dp))

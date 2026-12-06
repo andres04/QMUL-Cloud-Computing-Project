@@ -4,8 +4,8 @@ class NonWebSessionStorage : SessionStorage {
     private var cachedSession: SessionData? = null
     private var cachedCartJson: String? = null
 
-    override fun saveSession(username: String, token: String, role: String) {
-        cachedSession = SessionData(username, token, role)
+    override fun saveSession(username: String, token: String, role: String, refreshToken: String?) {
+        cachedSession = SessionData(username, token, role, refreshToken)
     }
 
     override fun getSession(): SessionData? = cachedSession

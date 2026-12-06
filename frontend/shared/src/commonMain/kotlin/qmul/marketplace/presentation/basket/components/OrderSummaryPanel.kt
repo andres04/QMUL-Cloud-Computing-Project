@@ -32,9 +32,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
 import qmul.marketplace.domain.model.CartItem
 import qmul.marketplace.domain.model.CartSummary
+import qmul.marketplace.presentation.components.ShimmerAsyncImage
 
 /**
  * Order summary card matching the basket wireframe layout, displaying item breakdown when present.
@@ -98,7 +98,7 @@ fun OrderSummaryPanel(
                                 .border(1.dp, Color(0xFFCBD5E1), RoundedCornerShape(6.dp))
                         ) {
                             if (item.product.imageUrl.isNotBlank()) {
-                                AsyncImage(
+                                ShimmerAsyncImage(
                                     model = item.product.imageUrl,
                                     contentDescription = item.product.title,
                                     contentScale = ContentScale.Crop,

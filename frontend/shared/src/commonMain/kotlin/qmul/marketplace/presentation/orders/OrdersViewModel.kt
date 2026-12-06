@@ -7,23 +7,26 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import qmul.marketplace.domain.model.OrderDetail
+import qmul.marketplace.domain.usecase.GetCurrentUserUseCase
 import qmul.marketplace.domain.usecase.GetOrdersUseCase
-
-data class OrdersState(
-    val orders: List<OrderDetail> = emptyList(),
-    val isLoading: Boolean = false,
-    val errorMessage: String? = null
-)
+import qmul.marketplace.domain.usecase.LogoutUseCase
 
 class OrdersViewModel(
-    private val getOrdersUseCase: GetOrdersUseCase
+    private val getOrdersUseCase: GetOrdersUseCase,
+    private val getCurrentUserUseCase: GetCurrentUserUseCase,
+    private val logoutUseCase: LogoutUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(OrdersState())
     val uiState: StateFlow<OrdersState> = _uiState.asStateFlow()
 
     init {
+        syncSessionAndLoadOrders()
+    }
+
+    fun syncSessionAndLoadOrders() {
+        val user = getCurrentUserUseCase()
+        _uiState.update { it.copy(currentUser = user) }
         loadOrders()
     }
 
@@ -43,6 +46,13 @@ class OrdersViewModel(
                     }
                 }
             )
+        }
+    }
+
+    fun logout() {
+        viewModelScope.launch {
+            logoutUseCase()
+            _uiState.update { it.copy(currentUser = null) }
         }
     }
 }

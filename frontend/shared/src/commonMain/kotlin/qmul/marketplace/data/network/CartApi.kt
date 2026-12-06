@@ -48,4 +48,12 @@ class CartApi(
             header("Authorization", "Bearer $token")
         }.body()
     }
+
+    suspend fun checkoutCart(shippingAddress: String, token: String): OrderResponseDto {
+        return client.post("$baseUrl/inventory/cart/checkout/") {
+            contentType(ContentType.Application.Json)
+            header("Authorization", "Bearer $token")
+            setBody(CheckoutRequestDto(shippingAddress = shippingAddress))
+        }.body()
+    }
 }

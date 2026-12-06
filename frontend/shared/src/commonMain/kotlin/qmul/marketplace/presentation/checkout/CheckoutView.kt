@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.koinInject
+import qmul.marketplace.domain.repository.AuthRepository
 import qmul.marketplace.navigation.Destination
 
 /**
@@ -16,13 +17,29 @@ fun CheckoutView(
     modifier: Modifier = Modifier,
     onNavigate: (Destination) -> Unit = {},
     onBack: () -> Unit = {},
-    viewModel: CheckoutViewModel = koinInject()
+    viewModel: CheckoutViewModel = koinInject(),
+    authRepository: AuthRepository = koinInject()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    LaunchedEffect(uiState.isPaymentSuccess) {
-        if (uiState.isPaymentSuccess) {
-            onNavigate(Destination.PaymentSuccess)
+    LaunchedEffect(Unit) {
+        if (!authRepository.isLoggedIn()) {
+            authRepository.setReturnDestination(Destination.Checkout)
+            onNavigate(Destination.Login)
+        }
+    }
+
+    LaunchedEffect(uiState.isPaymentSuccess, uiState.lastOrderResult) {
+        val res = uiState.lastOrderResult
+        if (uiState.isPaymentSuccess && res != null) {
+            onNavigate(
+                Destination.PaymentSuccess(
+                    orderId = res.orderId,
+                    totalAmount = res.totalAmount,
+                    itemCount = res.itemCount,
+                    date = res.date
+                )
+            )
         }
     }
 

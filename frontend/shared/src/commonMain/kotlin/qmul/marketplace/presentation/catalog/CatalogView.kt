@@ -20,6 +20,12 @@ fun CatalogView(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+    LaunchedEffect(uiState.redirectToLogin) {
+        if (uiState.redirectToLogin) {
+            onNavigate(Destination.Login)
+        }
+    }
+
     LaunchedEffect(currentDestination) {
         viewModel.onEvent(CatalogEvents.OnSyncSession)
         viewModel.onEvent(CatalogEvents.OnTabChanged(isSearchTab = currentDestination is Destination.Search))

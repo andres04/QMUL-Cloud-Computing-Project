@@ -43,6 +43,8 @@ class ProductRepoImpl(
                 val apiResponse = productApi.fetchProducts(
                     query = query,
                     category = filter?.category,
+                    categories = filter?.categories ?: emptySet(),
+                    colors = filter?.colors ?: emptySet(),
                     minPrice = filter?.minPrice,
                     maxPrice = filter?.maxPrice,
                     rating = filter?.rating,
@@ -57,36 +59,14 @@ class ProductRepoImpl(
                     val matchesMinPrice = filter?.minPrice == null || product.price >= filter.minPrice
                     val matchesMaxPrice = filter?.maxPrice == null || product.price <= filter.maxPrice
                     val matchesRating = filter?.rating == null || product.rating >= filter.rating
-                    val matchesColor = when {
-                        filter?.colors?.isNotEmpty() == true -> {
-                            filter.colors.any { col ->
-                                product.title.contains(col, ignoreCase = true) ||
-                                product.category.equals(col, ignoreCase = true)
-                            }
-                        }
-                        else -> true
-                    }
-                    val matchesCategory = when {
-                        filter?.categories?.isNotEmpty() == true -> {
-                            filter.categories.any { cat ->
-                                product.category.equals(cat, ignoreCase = true) ||
-                                product.title.contains(cat, ignoreCase = true)
-                            }
-                        }
-                        !filter?.category.isNullOrBlank() -> {
-                            product.category.equals(filter.category, ignoreCase = true) ||
-                            product.title.contains(filter.category, ignoreCase = true)
-                        }
-                        else -> true
-                    }
-
-                    matchesMinPrice && matchesMaxPrice && matchesRating && matchesColor && matchesCategory
+                    matchesMinPrice && matchesMaxPrice && matchesRating
                 }
 
                 val totalItems = apiResponse.count
-                val effectivePageSize = if (pageSize <= 0) 8 else pageSize
-                val totalPages = maxOf(1, (totalItems + effectivePageSize - 1) / effectivePageSize)
-                val maxPriceInData = filteredProducts.maxOfOrNull { it.price } ?: 50000.0
+                val returnedCount = apiResponse.results.size
+                val effectivePageSize = if (pageSize > 0) pageSize else if (returnedCount > 0) returnedCount else 8
+                val totalPages = apiResponse.totalPages ?: maxOf(1, (totalItems + effectivePageSize - 1) / effectivePageSize)
+                val maxPriceInData = 50000.0
 
                 if (filteredProducts.isNotEmpty()) {
                     productDao.insertProducts(filteredProducts.map { ProductEntity.fromDomain(it) })

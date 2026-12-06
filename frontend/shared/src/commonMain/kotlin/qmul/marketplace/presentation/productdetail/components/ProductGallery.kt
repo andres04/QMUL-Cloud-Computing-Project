@@ -24,7 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
+import qmul.marketplace.presentation.components.ShimmerAsyncImage
 
 /**
  * Image gallery component displaying the main product image.
@@ -50,7 +50,7 @@ fun ProductGallery(
                 .border(1.dp, Color(0xFFCBD5E1), RoundedCornerShape(6.dp))
         ) {
             if (mainImageUrl.isNotBlank()) {
-                AsyncImage(
+                ShimmerAsyncImage(
                     model = mainImageUrl,
                     contentDescription = "Main product image",
                     contentScale = ContentScale.Crop,
@@ -86,7 +86,7 @@ fun ProductGallery(
                             .clickable { onImageSelected(i) }
                     ) {
                         if (imageUrl.isNotBlank()) {
-                            AsyncImage(
+                            ShimmerAsyncImage(
                                 model = imageUrl,
                                 contentDescription = "Thumbnail $i",
                                 contentScale = ContentScale.Crop,

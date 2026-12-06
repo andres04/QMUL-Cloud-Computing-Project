@@ -41,9 +41,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
 import qmul.marketplace.navigation.Destination
 import qmul.marketplace.presentation.catalog.components.CatalogTopBar
+import qmul.marketplace.presentation.components.ShimmerAsyncImage
 import qmul.marketplace.presentation.merchant.components.ProductEditorDialog
 
 @Composable
@@ -152,7 +152,7 @@ fun MerchantDashboardMobileContent(
                                             .background(Color(0xFFF1F5F9))
                                     ) {
                                         if (product.imageUrl.isNotBlank()) {
-                                            AsyncImage(
+                                            ShimmerAsyncImage(
                                                 model = product.imageUrl,
                                                 contentDescription = product.title,
                                                 contentScale = ContentScale.Crop,

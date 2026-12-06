@@ -28,8 +28,17 @@ class ProductDetailViewModel(
     private var currentProductId: String? = null
 
     init {
-        syncSession()
+        observeCurrentUser()
         observeCart()
+    }
+
+    private fun observeCurrentUser() {
+        viewModelScope.launch {
+            getCurrentUserUseCase.authRepository.currentUserFlow.collectLatest { user ->
+                _uiState.update { it.copy(currentUser = user) }
+            }
+        }
+        syncSession()
     }
 
     fun syncSession() {
@@ -96,11 +105,22 @@ class ProductDetailViewModel(
                 val state = _uiState.value
                 val detail = state.productDetail ?: return
                 viewModelScope.launch {
-                    repeat(state.selectedQuantity) {
-                        addToCartUseCase(detail.toProduct())
-                    }
-                    _uiState.update {
-                        it.copy(userMessage = "Added ${state.selectedQuantity} × '${detail.title}' to basket")
+                    _uiState.update { it.copy(isAddingToCart = true) }
+                    try {
+                        addToCartUseCase(detail.toProduct(), state.selectedQuantity)
+                        _uiState.update {
+                            it.copy(
+                                isAddingToCart = false,
+                                userMessage = "Added ${state.selectedQuantity} × '${detail.title}' to basket"
+                            )
+                        }
+                    } catch (e: Throwable) {
+                        _uiState.update {
+                            it.copy(
+                                isAddingToCart = false,
+                                errorMessage = e.message ?: "Failed to add to basket"
+                            )
+                        }
                     }
                 }
             }
@@ -108,11 +128,22 @@ class ProductDetailViewModel(
                 val state = _uiState.value
                 val detail = state.productDetail ?: return
                 viewModelScope.launch {
-                    repeat(state.selectedQuantity) {
-                        addToCartUseCase(detail.toProduct())
-                    }
-                    _uiState.update {
-                        it.copy(userMessage = "Proceeding to checkout with ${state.selectedQuantity} × '${detail.title}'")
+                    _uiState.update { it.copy(isAddingToCart = true) }
+                    try {
+                        addToCartUseCase(detail.toProduct(), state.selectedQuantity)
+                        _uiState.update {
+                            it.copy(
+                                isAddingToCart = false,
+                                userMessage = "Proceeding to checkout with ${state.selectedQuantity} × '${detail.title}'"
+                            )
+                        }
+                    } catch (e: Throwable) {
+                        _uiState.update {
+                            it.copy(
+                                isAddingToCart = false,
+                                errorMessage = e.message ?: "Failed to process buy now"
+                            )
+                        }
                     }
                 }
             }

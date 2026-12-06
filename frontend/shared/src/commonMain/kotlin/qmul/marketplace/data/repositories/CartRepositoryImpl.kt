@@ -1,5 +1,6 @@
 package qmul.marketplace.data.repositories
 
+import io.ktor.client.plugins.ClientRequestException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -51,27 +52,72 @@ class CartRepositoryImpl(
         }
     }
 
-    private fun syncWithBackendIfAuthenticated(): String? {
+    private fun getAuthToken(): String? {
         val user = authRepository.getCurrentUser() ?: return null
-        val token = user.token.takeIf { it.isNotBlank() } ?: return null
-        return token
+        return user.token.takeIf { it.isNotBlank() }
+    }
+
+    private suspend fun handle401AndRetry(e: Throwable): String? {
+        if (e is ClientRequestException && e.response.status.value == 401) {
+            val refreshed = authRepository.refreshTokenSilently()
+            if (refreshed) {
+                return getAuthToken()
+            }
+        }
+        return null
+    }
+
+    override suspend fun syncOnlineCart() {
+        val token = getAuthToken() ?: return
+        try {
+            val cartDto = cartApi.getCart(token)
+            val onlineItems = cartDto.items.map { it.toDomain() }
+            _cartItems.value = onlineItems
+            persistLocalCart(onlineItems)
+        } catch (e: Throwable) {
+            val newToken = handle401AndRetry(e)
+            if (newToken != null) {
+                try {
+                    val cartDto = cartApi.getCart(newToken)
+                    val onlineItems = cartDto.items.map { it.toDomain() }
+                    _cartItems.value = onlineItems
+                    persistLocalCart(onlineItems)
+                    return
+                } catch (retryErr: Throwable) {
+                    loadLocalCart()
+                }
+            } else {
+                loadLocalCart()
+            }
+        }
     }
 
     override fun getCartItems(): Flow<List<CartItem>> = _cartItems.asStateFlow()
 
-    override suspend fun addToCart(product: Product) {
-        val token = syncWithBackendIfAuthenticated()
+    override suspend fun addToCart(product: Product, quantity: Int) {
+        val token = getAuthToken()
         if (token != null) {
             val productIdLong = product.id.toLongOrNull()
             if (productIdLong != null) {
                 try {
-                    val cartDto = cartApi.addToCart(productIdLong, 1, token)
+                    val cartDto = cartApi.addToCart(productIdLong, quantity, token)
                     val onlineItems = cartDto.items.map { it.toDomain() }
                     _cartItems.value = onlineItems
                     persistLocalCart(onlineItems)
                     return
                 } catch (e: Throwable) {
-                    // Fallback to local on error
+                    val newToken = handle401AndRetry(e)
+                    if (newToken != null) {
+                        try {
+                            val cartDto = cartApi.addToCart(productIdLong, quantity, newToken)
+                            val onlineItems = cartDto.items.map { it.toDomain() }
+                            _cartItems.value = onlineItems
+                            persistLocalCart(onlineItems)
+                            return
+                        } catch (retryErr: Throwable) {
+                            // Fallback to local
+                        }
+                    }
                 }
             }
         }
@@ -81,10 +127,10 @@ class CartRepositoryImpl(
             val existing = currentList.find { it.product.id == product.id }
             val newList = if (existing != null) {
                 currentList.map {
-                    if (it.product.id == product.id) it.copy(quantity = it.quantity + 1) else it
+                    if (it.product.id == product.id) it.copy(quantity = it.quantity + quantity) else it
                 }
             } else {
-                currentList + CartItem(product = product, quantity = 1)
+                currentList + CartItem(product = product, quantity = quantity)
             }
             persistLocalCart(newList)
             newList
@@ -97,7 +143,7 @@ class CartRepositoryImpl(
             return
         }
 
-        val token = syncWithBackendIfAuthenticated()
+        val token = getAuthToken()
         if (token != null) {
             val productIdLong = productId.toLongOrNull()
             if (productIdLong != null) {
@@ -108,7 +154,18 @@ class CartRepositoryImpl(
                     persistLocalCart(onlineItems)
                     return
                 } catch (e: Throwable) {
-                    // Fallback to local on error
+                    val newToken = handle401AndRetry(e)
+                    if (newToken != null) {
+                        try {
+                            val cartDto = cartApi.updateCartItem(productIdLong, quantity, newToken)
+                            val onlineItems = cartDto.items.map { it.toDomain() }
+                            _cartItems.value = onlineItems
+                            persistLocalCart(onlineItems)
+                            return
+                        } catch (retryErr: Throwable) {
+                            // Fallback to local
+                        }
+                    }
                 }
             }
         }
@@ -124,7 +181,7 @@ class CartRepositoryImpl(
     }
 
     override suspend fun removeFromCart(productId: String) {
-        val token = syncWithBackendIfAuthenticated()
+        val token = getAuthToken()
         if (token != null) {
             try {
                 val cartDto = cartApi.removeCartItem(productId, token)
@@ -133,7 +190,18 @@ class CartRepositoryImpl(
                 persistLocalCart(onlineItems)
                 return
             } catch (e: Throwable) {
-                // Fallback to local on error
+                val newToken = handle401AndRetry(e)
+                if (newToken != null) {
+                    try {
+                        val cartDto = cartApi.removeCartItem(productId, newToken)
+                        val onlineItems = cartDto.items.map { it.toDomain() }
+                        _cartItems.value = onlineItems
+                        persistLocalCart(onlineItems)
+                        return
+                    } catch (retryErr: Throwable) {
+                        // Fallback to local
+                    }
+                }
             }
         }
 
@@ -146,12 +214,19 @@ class CartRepositoryImpl(
     }
 
     override suspend fun clearCart() {
-        val token = syncWithBackendIfAuthenticated()
+        val token = getAuthToken()
         if (token != null) {
             try {
                 cartApi.clearCart(token)
             } catch (e: Throwable) {
-                // Ignore backend clear errors
+                val newToken = handle401AndRetry(e)
+                if (newToken != null) {
+                    try {
+                        cartApi.clearCart(newToken)
+                    } catch (retryErr: Throwable) {
+                        // Ignore
+                    }
+                }
             }
         }
         _cartItems.value = emptyList()

@@ -9,6 +9,7 @@ import org.koin.dsl.bind
 import org.koin.dsl.module
 import qmul.marketplace.data.network.AuthApi
 import qmul.marketplace.data.network.CartApi
+import qmul.marketplace.data.network.OrderApi
 import qmul.marketplace.data.network.ProductApi
 import qmul.marketplace.data.repositories.AuthRepositoryImpl
 import qmul.marketplace.data.repositories.CartRepositoryImpl
@@ -46,11 +47,12 @@ val dataModule = module {
     single { ProductApi(get()) }
     single { AuthApi(get()) }
     single { CartApi(get()) }
+    single { OrderApi(get()) }
 
     // Repositories
     single<AuthRepository> { AuthRepositoryImpl(get(), get()) }
     single<CartRepository> { CartRepositoryImpl(get(), get(), get()) }
-    singleOf(::CheckoutRepoImpl) bind CheckoutRepository::class
-    singleOf(::OrderRepoImpl) bind OrderRepository::class
+    single<CheckoutRepository> { CheckoutRepoImpl(get(), get(), get()) }
+    single<OrderRepository> { OrderRepoImpl(get(), get()) }
     single<MerchantRepository> { MerchantRepoImpl(get(), get()) }
 }

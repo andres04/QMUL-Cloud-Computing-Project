@@ -73,6 +73,7 @@ fun ProductDetailMobileContent(
             onLoginClick = { onNavigate(Destination.Login) },
             onLogoutClick = { onEvent(ProductDetailEvents.OnLogout) },
             onMyOrdersClick = { onNavigate(Destination.Orders) },
+            onDashboardClick = { onNavigate(Destination.MerchantDashboard) },
             onBasketClick = { onNavigate(Destination.Basket) }
         )
 
@@ -203,7 +204,32 @@ fun ProductDetailMobileContent(
                     onQuantityChanged = { onEvent(ProductDetailEvents.OnQuantityChanged(it)) }
                 )
 
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Total Price Row
+                val totalPrice = (detail.price * state.selectedQuantity).let { (it * 100).toInt() / 100.0 }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Total Price:",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Color(0xFF64748B)
+                    )
+                    Spacer(modifier = Modifier.weight(1f))
+                    Text(
+                        text = "£$totalPrice",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF0F172A)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
 
                 // Specifications List (Colour, Size, Delivery, Returns, Warranty, Financing)
                 ProductSpecsList(
@@ -230,25 +256,33 @@ fun ProductDetailMobileContent(
                 ) {
                     Button(
                         onClick = { onEvent(ProductDetailEvents.OnAddToCart) },
+                        enabled = !state.isAddingToCart,
                         modifier = Modifier
                             .weight(1.2f)
                             .height(46.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0891B2)),
                         shape = RoundedCornerShape(8.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.ShoppingCart,
-                            contentDescription = "Add to basket",
-                            tint = Color.White,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = "Add to basket",
-                            color = Color.White,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
-                        )
+                        if (state.isAddingToCart) {
+                            CircularProgressIndicator(
+                                color = Color.White,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.ShoppingCart,
+                                contentDescription = "Add to basket",
+                                tint = Color.White,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Add to basket",
+                                color = Color.White,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
 
                     Spacer(modifier = Modifier.width(10.dp))

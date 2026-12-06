@@ -11,6 +11,9 @@ import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import qmul.marketplace.domain.model.AuthCredentials
 import qmul.marketplace.domain.model.SignUpData
 import qmul.marketplace.domain.model.User
@@ -19,6 +22,7 @@ import qmul.marketplace.domain.usecase.SignUpUseCase
 
 class FakeSignUpAuthRepository : AuthRepository {
     private var currentUser: User? = null
+    override val currentUserFlow: StateFlow<User?> = MutableStateFlow<User?>(null).asStateFlow()
 
     override suspend fun login(credentials: AuthCredentials): Result<User> {
         val user = User("usr_1", credentials.username, "token_123")
@@ -43,6 +47,10 @@ class FakeSignUpAuthRepository : AuthRepository {
     override suspend fun logout() {
         currentUser = null
     }
+
+    override fun setReturnDestination(destination: qmul.marketplace.navigation.Destination?) {}
+    override fun getReturnDestination(): qmul.marketplace.navigation.Destination? = null
+    override suspend fun refreshTokenSilently(): Boolean = false
 }
 
 class SignUpViewModelTest {

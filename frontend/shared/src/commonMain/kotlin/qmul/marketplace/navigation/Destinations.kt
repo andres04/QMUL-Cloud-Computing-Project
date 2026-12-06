@@ -28,7 +28,12 @@ sealed interface Destination {
     data object Checkout : Destination
 
     @Serializable
-    data object PaymentSuccess : Destination
+    data class PaymentSuccess(
+        val orderId: String,
+        val totalAmount: Double,
+        val itemCount: Int,
+        val date: String = "Today"
+    ) : Destination
 
     @Serializable
     data object Orders : Destination
