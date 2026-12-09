@@ -5,6 +5,7 @@ from .models import Cart, CartItem, Order, OrderItem
 class ProductSerializer(serializers.ModelSerializer):
     owner_username = serializers.ReadOnlyField(source='owner.username')
     owner_role = serializers.ReadOnlyField(source='owner.role')
+    stock = serializers.IntegerField(read_only=True)
 
     class Meta:
         model = Product
@@ -20,6 +21,7 @@ class ProductSerializer(serializers.ModelSerializer):
                   'condition',
                   'price',
                   'image',
+                  'stock',
                   'created_at',
                   'updated_at',
                   ]
@@ -50,10 +52,11 @@ class CartSerializer(serializers.ModelSerializer):
 
 class OrderItemSerializer(serializers.ModelSerializer):
     subtotal = serializers.ReadOnlyField()
+    product_image = serializers.ReadOnlyField(source='product.image')
 
     class Meta:
         model = OrderItem
-        fields = ['id', 'product', 'product_title', 'price_at_purchase', 'quantity', 'subtotal']
+        fields = ['id', 'product', 'product_title', 'product_image', 'price_at_purchase', 'quantity', 'subtotal']
         read_only_fields = ['id', 'subtotal']
 
 
