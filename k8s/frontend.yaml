@@ -1,0 +1,31 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bag-web
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: bag-web}
+  template:
+    metadata:
+      labels: {app: bag-web}
+    spec:
+      containers:
+        - name: web
+          image: europe-west2-docker.pkg.dev/bag-inventory-23235/bag-repo/bag-web:v1
+          ports: [{containerPort: 80}]
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+          readinessProbe:
+            httpGet: {path: /, port: 80}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: bag-web-service
+  annotations:
+    cloud.google.com/neg: '{"ingress": true}'
+spec:
+  type: ClusterIP
+  selector: {app: bag-web}
+  ports: [{port: 80, targetPort: 80}]

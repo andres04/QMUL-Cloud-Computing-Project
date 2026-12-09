@@ -1,0 +1,19 @@
+# HTTPS load balancer: frontend at /, API paths to the Django backend
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: bag-ingress
+  annotations:
+    kubernetes.io/ingress.global-static-ip-name: bag-api-ip
+    networking.gke.io/managed-certificates: bag-cert
+    networking.gke.io/v1beta1.FrontendConfig: bag-frontend-config
+spec:
+  defaultBackend:
+    service: {name: bag-web-service, port: {number: 80}}
+  rules:
+    - http:
+        paths:
+          - {path: /inventory, pathType: Prefix, backend: {service: {name: bag-app-service, port: {number: 80}}}}
+          - {path: /accounts, pathType: Prefix, backend: {service: {name: bag-app-service, port: {number: 80}}}}
+          - {path: /admin, pathType: Prefix, backend: {service: {name: bag-app-service, port: {number: 80}}}}
+          - {path: /static, pathType: Prefix, backend: {service: {name: bag-app-service, port: {number: 80}}}}
