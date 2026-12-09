@@ -6,3 +6,5 @@ djangorestframework-simplejwt
 requests 
 Pillow
 django-cors-headers
+whitenoise
+
