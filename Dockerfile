@@ -14,6 +14,9 @@ RUN pip install --no-cache-dir -r requirements.txt gunicorn "psycopg[binary]"
 # Now bring in the actual project code
 COPY . .
 
+
+RUN python manage.py collectstatic --noinput
+
 # Django will be listening on 8000
 EXPOSE 8000
 
