@@ -20,10 +20,10 @@ class ProductRolePermission(permissions.BasePermission):
         if request.method in permissions.SAFE_METHODS:
             return True
 
-        if request.user.is_superuser or request.user.role == User.Role.SUPERUSER:
+        if request.user.is_superuser or getattr(request.user, 'role', '') in [User.Role.SUPERUSER, User.Role.MERCHANT]:
             return True
 
-        return obj.owner == request.user
+        return obj.owner == request.user or obj.owner is None
 
 
     
