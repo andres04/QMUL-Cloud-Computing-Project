@@ -25,7 +25,7 @@ data class ProductDto(
         rating = 3.0,
         imageUrl = image ?: "",
         category = leather ?: "Bags",
-        merchantName = ownerUsername ?: merchantName ?: "QMUL Merchant",
+        merchantName = ownerUsername ?: merchantName ?: "Cartera Merchant",
         stock = stock ?: 10
     )
 }
@@ -38,7 +38,8 @@ data class CreateProductRequestDto(
     @SerialName("color") val color: String? = null,
     @SerialName("leather") val leather: String? = null,
     @SerialName("condition") val condition: String? = "New",
-    @SerialName("image") val image: String? = null
+    @SerialName("image") val image: String? = null,
+    @SerialName("stock") val stock: Int? = null
 )
 
 @Serializable

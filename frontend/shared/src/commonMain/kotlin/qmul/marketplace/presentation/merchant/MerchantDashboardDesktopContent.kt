@@ -14,14 +14,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -42,11 +42,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import qmul.marketplace.domain.model.Product
 import qmul.marketplace.navigation.Destination
 import qmul.marketplace.presentation.catalog.components.CatalogTopBar
 import qmul.marketplace.presentation.components.ShimmerAsyncImage
 import qmul.marketplace.presentation.merchant.components.ProductEditorDialog
+import qmul.marketplace.presentation.merchant.components.ProductPurchasedItemsDialog
 
 @Composable
 fun MerchantDashboardDesktopContent(
@@ -127,7 +127,7 @@ fun MerchantDashboardDesktopContent(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Products Grid / CRUD Table
+            // Products List (Row Items)
             Box(
                 modifier = Modifier.weight(1f)
             ) {
@@ -155,12 +155,10 @@ fun MerchantDashboardDesktopContent(
                         )
                     }
                 } else {
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(4),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
-                        contentPadding = PaddingValues(bottom = 24.dp),
-                        modifier = Modifier.fillMaxSize()
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                        contentPadding = PaddingValues(bottom = 24.dp)
                     ) {
                         items(state.products) { product ->
                             Card(
@@ -170,13 +168,19 @@ fun MerchantDashboardDesktopContent(
                                 colors = CardDefaults.cardColors(containerColor = Color.White),
                                 shape = RoundedCornerShape(8.dp)
                             ) {
-                                Column(modifier = Modifier.padding(12.dp)) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    // 1. Thumbnail Image on Left
                                     Box(
                                         modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(140.dp)
+                                            .size(76.dp)
                                             .clip(RoundedCornerShape(6.dp))
                                             .background(Color(0xFFF1F5F9))
+                                            .border(1.dp, Color(0xFFCBD5E1), RoundedCornerShape(6.dp))
                                     ) {
                                         if (product.imageUrl.isNotBlank()) {
                                             ShimmerAsyncImage(
@@ -188,76 +192,98 @@ fun MerchantDashboardDesktopContent(
                                         }
                                     }
 
-                                    Spacer(modifier = Modifier.height(10.dp))
+                                    Spacer(modifier = Modifier.width(16.dp))
 
-                                    Text(
-                                        text = product.title,
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 14.sp,
-                                        color = Color(0xFF0F172A),
-                                        maxLines = 1
-                                    )
-
-                                    Spacer(modifier = Modifier.height(4.dp))
-
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                    // 2. Product Details Info in Middle
+                                    Column(
+                                        modifier = Modifier.weight(1f)
+                                    ) {
                                         Text(
-                                            text = "£${product.price} · ${product.category}",
-                                            fontSize = 13.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = Color(0xFF64748B)
-                                        )
-
-                                        Spacer(modifier = Modifier.weight(1f))
-
-                                        Text(
-                                            text = if (product.stock > 0) "Stock: ${product.stock}" else "Out of stock",
-                                            fontSize = 11.sp,
+                                            text = product.title,
                                             fontWeight = FontWeight.Bold,
-                                            color = if (product.stock > 0) Color(0xFF16A34A) else Color(0xFFDC2626)
+                                            fontSize = 15.sp,
+                                            color = Color(0xFF0F172A)
                                         )
+
+                                        Spacer(modifier = Modifier.height(6.dp))
+
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Text(
+                                                text = "£${product.price} · ${product.category}",
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                color = Color(0xFF64748B)
+                                            )
+
+                                            Spacer(modifier = Modifier.width(16.dp))
+
+                                            Text(
+                                                text = if (product.stock > 0) "Stock: ${product.stock}" else "Out of stock",
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = if (product.stock > 0) Color(0xFF16A34A) else Color(0xFFDC2626)
+                                            )
+                                        }
                                     }
 
-                                    Spacer(modifier = Modifier.height(12.dp))
+                                    Spacer(modifier = Modifier.width(20.dp))
 
-                                    // Action buttons: Edit & Delete
+                                    // 3. Three Action Buttons on the Right (Edit, Purchased Items, Delete)
                                     Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                                     ) {
+                                        // Button 1: Edit
                                         OutlinedButton(
                                             onClick = { onEvent(MerchantDashboardEvents.OnEditProductClicked(product)) },
-                                            modifier = Modifier.weight(1f).height(34.dp),
+                                            modifier = Modifier.height(38.dp),
                                             shape = RoundedCornerShape(6.dp),
-                                            contentPadding = PaddingValues(horizontal = 8.dp)
+                                            contentPadding = PaddingValues(horizontal = 12.dp)
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Default.Edit,
                                                 contentDescription = "Edit",
                                                 tint = Color(0xFF0F172A),
-                                                modifier = Modifier.size(14.dp)
+                                                modifier = Modifier.size(15.dp)
                                             )
-                                            Spacer(modifier = Modifier.width(4.dp))
-                                            Text("Edit", fontSize = 12.sp, color = Color(0xFF0F172A))
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text("Edit", fontSize = 12.sp, color = Color(0xFF0F172A), fontWeight = FontWeight.Bold)
                                         }
 
-                                        Spacer(modifier = Modifier.width(8.dp))
+                                        // Button 2: Purchased Items
+                                        OutlinedButton(
+                                            onClick = { onEvent(MerchantDashboardEvents.OnShowPurchasedItemsClicked(product)) },
+                                            modifier = Modifier.height(38.dp),
+                                            shape = RoundedCornerShape(6.dp),
+                                            colors = ButtonDefaults.outlinedButtonColors(containerColor = Color(0xFFF8FAFC)),
+                                            contentPadding = PaddingValues(horizontal = 12.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.ShoppingCart,
+                                                contentDescription = "Purchased Items",
+                                                tint = Color(0xFF0F172A),
+                                                modifier = Modifier.size(15.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text("Purchased Items", fontSize = 12.sp, color = Color(0xFF0F172A), fontWeight = FontWeight.Bold)
+                                        }
 
+                                        // Button 3: Delete
                                         OutlinedButton(
                                             onClick = { onEvent(MerchantDashboardEvents.OnDeleteProductClicked(product.id)) },
-                                            modifier = Modifier.weight(1f).height(34.dp),
+                                            modifier = Modifier.height(38.dp),
                                             shape = RoundedCornerShape(6.dp),
                                             colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.Red),
-                                            contentPadding = PaddingValues(horizontal = 8.dp)
+                                            contentPadding = PaddingValues(horizontal = 12.dp)
                                         ) {
                                             Icon(
                                                 imageVector = Icons.Default.Delete,
                                                 contentDescription = "Delete",
                                                 tint = Color.Red,
-                                                modifier = Modifier.size(14.dp)
+                                                modifier = Modifier.size(15.dp)
                                             )
-                                            Spacer(modifier = Modifier.width(4.dp))
-                                            Text("Delete", fontSize = 12.sp, color = Color.Red)
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text("Delete", fontSize = 12.sp, color = Color.Red, fontWeight = FontWeight.Bold)
                                         }
                                     }
                                 }
@@ -274,6 +300,15 @@ fun MerchantDashboardDesktopContent(
             productDetail = state.editingProduct,
             onDismiss = { onEvent(MerchantDashboardEvents.OnDismissEditorDialog) },
             onSave = { updated -> onEvent(MerchantDashboardEvents.OnSaveProductSubmitted(updated)) }
+        )
+    }
+
+    if (state.isPurchasedItemsDialogOpen) {
+        ProductPurchasedItemsDialog(
+            product = state.selectedProductForSales,
+            salesHistory = state.selectedProductSalesHistory,
+            isLoading = state.isSalesHistoryLoading,
+            onDismiss = { onEvent(MerchantDashboardEvents.OnDismissPurchasedItemsDialog) }
         )
     }
 }

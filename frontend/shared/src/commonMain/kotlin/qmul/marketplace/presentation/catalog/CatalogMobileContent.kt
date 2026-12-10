@@ -85,12 +85,12 @@ fun CatalogMobileContent(
     val shouldLoadMore = remember {
         derivedStateOf {
             val lastVisibleItem = gridState.layoutInfo.visibleItemsInfo.lastOrNull()
-            lastVisibleItem != null && lastVisibleItem.index >= gridState.layoutInfo.totalItemsCount - 2
+            lastVisibleItem != null && lastVisibleItem.index >= gridState.layoutInfo.totalItemsCount - 4
         }
     }
 
     LaunchedEffect(shouldLoadMore.value) {
-        if (shouldLoadMore.value && !state.isLoading && state.currentPage < state.totalPages) {
+        if (shouldLoadMore.value && !state.isLoading && !state.isLoadingMore && state.currentPage < state.totalPages) {
             onEvent(CatalogEvents.OnLoadNextPage)
         }
     }
@@ -208,8 +208,8 @@ fun CatalogMobileContent(
                             )
                         }
 
-                        if (state.isLoading && state.products.isNotEmpty()) {
-                            item {
+                        if ((state.isLoading || state.isLoadingMore) && state.products.isNotEmpty()) {
+                            item(span = { androidx.compose.foundation.lazy.grid.GridItemSpan(2) }) {
                                 Box(
                                     modifier = Modifier
                                         .fillMaxWidth()

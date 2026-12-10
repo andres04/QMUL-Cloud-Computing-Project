@@ -10,6 +10,6 @@ data class Product(
     val rating: Double,
     val imageUrl: String,
     val category: String,
-    val merchantName: String = "QMUL Merchant",
+    val merchantName: String = "Cartera Merchant",
     val stock: Int = 10
 )

@@ -15,9 +15,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import org.koin.compose.KoinApplication
+import org.koin.compose.koinInject
 import qmul.marketplace.data.dataModule
 import qmul.marketplace.data.platformModule
 import qmul.marketplace.domain.di.domainModule
+import qmul.marketplace.domain.repository.AuthRepository
 import qmul.marketplace.navigation.Destination
 import qmul.marketplace.navigation.NavGraph
 import qmul.marketplace.navigation.components.MobileBottomBar
@@ -80,12 +82,14 @@ fun App() {
                     NavGraph(
                         initialDestination = Destination.Catalog
                     ) { destination, onNavigate, onBack ->
+                        val authRepository: AuthRepository = koinInject()
                         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                             val isMobile = maxWidth < 600.dp
                             val isTopLevelTab = destination is Destination.Catalog ||
                                     destination is Destination.Search ||
                                     destination is Destination.Basket ||
-                                    destination is Destination.Login
+                                    destination is Destination.Login ||
+                                    destination is Destination.Orders
 
                             if (isMobile && isTopLevelTab) {
                                 Scaffold(
@@ -93,7 +97,8 @@ fun App() {
                                     bottomBar = {
                                         MobileBottomBar(
                                             currentDestination = destination,
-                                            onNavigate = onNavigate
+                                            onNavigate = onNavigate,
+                                            isLoggedIn = authRepository.isLoggedIn()
                                         )
                                     }
                                 ) { paddingValues ->

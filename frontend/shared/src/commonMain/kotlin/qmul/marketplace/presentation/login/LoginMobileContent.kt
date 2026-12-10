@@ -101,7 +101,7 @@ fun LoginMobileContent(
             ) {
                 Icon(
                     imageVector = Icons.Filled.ShoppingCart,
-                    contentDescription = "QMUL Marketplace Logo",
+                    contentDescription = "Cartera Marketplace Logo",
                     tint = Color.White,
                     modifier = Modifier.size(32.dp)
                 )
@@ -110,7 +110,7 @@ fun LoginMobileContent(
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "Log in to QMUL Marketplace",
+                text = "Log in to Cartera Marketplace",
                 fontWeight = FontWeight.Bold,
                 fontSize = 20.sp,
                 color = Color(0xFF0F172A)

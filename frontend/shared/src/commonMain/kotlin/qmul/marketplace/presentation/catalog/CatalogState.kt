@@ -7,6 +7,7 @@ import qmul.marketplace.domain.model.User
 data class CatalogState(
     val products: List<Product> = emptyList(),
     val isLoading: Boolean = false,
+    val isLoadingMore: Boolean = false,
     val addingProductId: String? = null,
     val redirectToLogin: Boolean = false,
     val errorMessage: String? = null,

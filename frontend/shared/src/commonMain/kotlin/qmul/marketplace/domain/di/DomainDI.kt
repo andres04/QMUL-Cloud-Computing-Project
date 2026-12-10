@@ -74,6 +74,7 @@ object DomainDI {
     fun provideCreateProductUseCase(merchantRepository: MerchantRepository) = CreateProductUseCase(merchantRepository)
     fun provideUpdateProductUseCase(merchantRepository: MerchantRepository) = UpdateProductUseCase(merchantRepository)
     fun provideDeleteProductUseCase(merchantRepository: MerchantRepository) = DeleteProductUseCase(merchantRepository)
+    fun provideGetProductSalesHistoryUseCase(orderRepository: OrderRepository) = qmul.marketplace.domain.usecase.GetProductSalesHistoryUseCase(orderRepository)
 }
 
 val domainModule = module {
@@ -100,4 +101,5 @@ val domainModule = module {
     factory { DomainDI.provideCreateProductUseCase(get()) }
     factory { DomainDI.provideUpdateProductUseCase(get()) }
     factory { DomainDI.provideDeleteProductUseCase(get()) }
+    factory { DomainDI.provideGetProductSalesHistoryUseCase(get()) }
 }

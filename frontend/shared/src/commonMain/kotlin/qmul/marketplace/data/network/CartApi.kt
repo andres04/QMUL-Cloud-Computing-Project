@@ -13,7 +13,7 @@ import io.ktor.http.contentType
 
 class CartApi(
     private val client: HttpClient,
-    private val baseUrl: String = "http://127.0.0.1:8000"
+    private val baseUrl: String = "https://34-95-105-139.sslip.io"
 ) {
     suspend fun getCart(token: String): CartDto {
         return client.get("$baseUrl/inventory/cart/") {

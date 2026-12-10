@@ -1,46 +1,145 @@
-This is a Kotlin Multiplatform project targeting Android, iOS, Web, Desktop (JVM).
+# Cartera Marketplace — Frontend (Kotlin Multiplatform & Compose Multiplatform)
 
-* [/iosApp](./iosApp/iosApp) contains an iOS application. Even if you’re sharing your UI with Compose Multiplatform,
-  you need this entry point for your iOS app. This is also where you should add SwiftUI code for your project.
-
-* [/shared](./shared/src) is for code that will be shared across your Compose Multiplatform applications.
-  It contains several subfolders:
-  - [commonMain](./shared/src/commonMain/kotlin) is for code that’s common for all targets.
-  - Other folders are for Kotlin code that will be compiled for only the platform indicated in the folder name.
-    For example, if you want to use Apple’s CoreCrypto for the iOS part of your Kotlin app,
-    the [iosMain](./shared/src/iosMain/kotlin) folder would be the right place for such calls.
-    Similarly, if you want to edit the Desktop (JVM) specific part, the [jvmMain](./shared/src/jvmMain/kotlin)
-    folder is the appropriate location.
-
-### Running the apps
-
-Use the run configurations provided by the run widget in your IDE's toolbar. You can also use these commands and options:
-
-- Android app: `./gradlew :androidApp:assembleDebug`
-- Desktop app:
-  - Hot reload: `./gradlew :desktopApp:hotRun --auto`
-  - Standard run: `./gradlew :desktopApp:run`
-- Web app:
-  - Wasm target (faster, modern browsers): `./gradlew :webApp:wasmJsBrowserDevelopmentRun`
-  - JS target (slower, supports older browsers): `./gradlew :webApp:jsBrowserDevelopmentRun`
-- iOS app: open the [/iosApp](./iosApp) directory in Xcode and run it from there.
-
-### Running tests
-
-Use the run button in your IDE's editor gutter, or run tests using Gradle tasks:
-
-- Android tests: `./gradlew :shared:testAndroidHostTest`
-- Desktop tests: `./gradlew :shared:jvmTest`
-- Web tests:
-  - Wasm target: `./gradlew :shared:wasmJsTest`
-  - JS target: `./gradlew :shared:jsTest`
-- iOS tests: `./gradlew :shared:iosSimulatorArm64Test`
+**Cartera Marketplace** is a cross-platform luxury handbag e-commerce and marketplace application. This project is built using **Kotlin Multiplatform (KMP)** and **Compose Multiplatform**, sharing 100% of business logic and UI code across **Android**, **Web (Kotlin/Wasm)**, **Desktop (JVM)**, and **iOS**.
 
 ---
 
-Learn more about [Kotlin Multiplatform](https://www.jetbrains.com/help/kotlin-multiplatform-dev/get-started.html),
-[Compose Multiplatform](https://kotlinlang.org/compose-multiplatform/),
-[Kotlin/Wasm](https://kotl.in/wasm/)…
+## 🚀 Key Features
 
-We would appreciate your feedback on Compose/Web and Kotlin/Wasm in the public Slack channel [#compose-web](https://slack-chats.kotlinlang.org/c/compose-web).
-If you face any issues, please report them on [YouTrack](https://youtrack.jetbrains.com/newIssue?project=CMP).
+### 1. Catalog & Inventory
+- **Dynamic Pagination**: Smooth product catalog loading connected to the Django REST API with 8 products per page and full support for 13+ pages.
+- **Advanced Filters**: Filtering by leather/material (*Togo*, *Swift*, *Clemence*, *Ostrich*, *Lizard*), interactive color autocomplete, price range slider, and sorting (*Price: Low to High*, *Price: High to Low*, *Newest arrivals*).
+- **Shimmer Loading Animation**: Skeleton loading brush animations powered by Coil 3 during asynchronous product image downloads.
+
+### 2. Hybrid Shopping Basket (Online & Offline)
+- **Anonymous Mode (Offline)**: Persistent local storage using `localStorage` / `SessionStorage`.
+- **Authenticated Mode (Online)**: Real-time synchronization with PostgreSQL database via Django REST API (`/inventory/cart/`).
+- **Quantity Controls & Loading Indicators**: Dynamic quantity adjustments, live total price recalculations, and circular progress spinners on action buttons.
+
+### 3. Checkout & Receipts
+- Real-time credit card validation (16 digits, MM/YY expiry, CVV) and UK shipping address validation.
+- Atomic cart conversion into an **Official Order** in PostgreSQL with financial breakdown and order receipt assignment (`#UK-X`).
+
+### 4. Order History (`My Orders`)
+- Comprehensive purchase history per user.
+- Detailed breakdown of purchased items, unit prices, delivery addresses, and product thumbnail images.
+
+### 5. Merchant Dashboard
+- **List View Layout**: Structured list of products managed by the merchant's store.
+- **Product CRUD**: Creation and editing modal (`ProductEditorDialog`) to update title, price, category, image URL, and real stock quantity.
+- **Sales History (`Purchased Items`)**: Informative modal displaying cumulative sales metrics (Total Units Sold & Total Revenue) and a list of customer transactions (`@username`, order ID, date, quantity, and total).
+- **History Protection**: Automatic product deactivation (`stock = 0`) instead of hard deletion when a product has existing purchase records.
+
+### 6. Authentication & Session Management
+- Authentication powered by **JWT (SimpleJWT)**.
+- **Long-Lived Tokens**: 7-day Access Token and 30-day Refresh Token.
+- **Silent Token Refresh**: Automatic background session renewal upon 401 Unauthorized responses.
+- **Smart Navigation Redirection**: Automatic redirection to Login upon session expiration and return to the previous destination after logging in.
+
+---
+
+## 🏗️ Frontend Architecture
+
+The project follows **Clean Architecture** principles structured under the **MVI (Model-View-Intent)** pattern:
+
+```text
+shared/src/commonMain/kotlin/qmul/marketplace/
+├── domain/                      # Core Layer (Pure Kotlin, framework-agnostic)
+│   ├── model/                   # Domain models (Product, CartItem, OrderDetail, User, ProductSaleItem)
+│   ├── repository/              # Repository interfaces & contracts
+│   ├── usecase/                 # Atomic use cases (AddToCartUseCase, GetOrdersUseCase, etc.)
+│   └── di/                      # Domain Koin Module (DomainDI.kt)
+├── data/                        # Data Layer & External Integration
+│   ├── network/                 # Ktor Client API Services (AuthApi, CartApi, OrderApi, ProductApi) & DTOs
+│   ├── storage/                 # Cross-platform local persistence (SessionStorage)
+│   ├── repositories/            # Repository implementations (AuthRepositoryImpl, CartRepositoryImpl, etc.)
+│   └── DataDI.kt                # Data Koin Module with central baseUrl injection
+├── presentation/                # MVI Presentation Layer
+│   ├── catalog/                 # Catalog feature (State, Events, ViewModel, Screens & Components)
+│   ├── basket/                  # Basket feature (State, Events, ViewModel, Screens)
+│   ├── checkout/                # Checkout & Payment Success feature
+│   ├── login/ & signup/         # Authentication features
+│   ├── merchant/                # Merchant Dashboard feature & Dialogs
+│   └── orders/                  # Orders & Order Detail feature
+└── navigation/                  # Type-safe navigation (Destinations.kt, NavGraph.kt)
+```
+
+---
+
+## 👥 Test Roles & Users
+
+To test the application workflows, use the following pre-configured user credentials:
+
+| Role | Username | Password | Access & Permissions |
+| :--- | :--- | :--- | :--- |
+| **Customer (`CUSTOMER`)** | `alice` | `123456` | Browse catalog, add items to online cart, complete checkout, and view purchase history. |
+| **Merchant (`MERCHANT`)** | `bob` | `123456` | Full access to **Merchant Dashboard**, product CRUD operations, stock management, and customer purchase history (`Purchased Items`). |
+
+---
+
+## 🌐 Deployed Services & Centralized URLs
+
+All REST API network requests are centralized through Koin DI (`named("baseUrl")`) in `DataDI.kt`:
+
+- **Centralized REST API (GCP - HTTPS)**: `https://34-95-105-139.sslip.io`
+  - **Product Catalog**: `https://34-95-105-139.sslip.io/inventory/`
+  - **Authentication / Login**: `https://34-95-105-139.sslip.io/accounts/login/`
+  - **Shopping Cart**: `https://34-95-105-139.sslip.io/inventory/cart/`
+  - **Order History**: `https://34-95-105-139.sslip.io/inventory/orders/`
+
+- **Local Web Frontend (Nginx)**: `http://localhost:8080/`
+
+---
+
+## 💻 Running the Project Locally
+
+### Prerequisites
+- **JDK 17** or higher.
+- **Android Studio (2024.1+)** with Kotlin Multiplatform plugin.
+- **Node.js** (managed automatically by Gradle for Kotlin/Wasm).
+
+### Platform Execution Commands
+
+#### 1. WebAssembly (`wasmJs`)
+```bash
+# Start WebAssembly development server (Hot Reload):
+./gradlew :webApp:wasmJsBrowserDevelopmentRun
+
+# Generate Binaryen-optimized production distribution:
+./gradlew :webApp:wasmJsBrowserDistribution
+```
+
+#### 2. Desktop (`JVM`)
+```bash
+# Run desktop application:
+./gradlew :desktopApp:run
+
+# Run desktop with Hot Reload:
+./gradlew :desktopApp:hotRun --auto
+```
+
+#### 3. Android Application
+```bash
+# Assemble debug APK:
+./gradlew :androidApp:assembleDebug
+```
+
+#### 4. iOS Application
+Open the `/iosApp` directory in **Xcode** and click **Run** selecting an iOS simulator or connected device.
+
+---
+
+## 🧪 Running Unit Tests
+
+To verify domain use cases, repositories, and ViewModels:
+
+```bash
+# WebAssembly tests:
+./gradlew :shared:wasmJsTest
+
+# Android tests:
+./gradlew :shared:testAndroidHostTest
+
+# Desktop JVM tests:
+./gradlew :shared:jvmTest
+```

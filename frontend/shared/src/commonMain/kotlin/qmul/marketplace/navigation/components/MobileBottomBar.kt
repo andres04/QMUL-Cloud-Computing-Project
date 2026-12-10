@@ -31,6 +31,7 @@ import qmul.marketplace.navigation.Destination
 fun MobileBottomBar(
     currentDestination: Destination,
     onNavigate: (Destination) -> Unit,
+    isLoggedIn: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     NavigationBar(
@@ -120,31 +121,60 @@ fun MobileBottomBar(
             )
         )
 
-        val isLogin = currentDestination is Destination.Login
-        NavigationBarItem(
-            selected = isLogin,
-            onClick = { onNavigate(Destination.Login) },
-            icon = {
-                Icon(
-                    imageVector = if (isLogin) Icons.Filled.Person else Icons.Outlined.Person,
-                    contentDescription = "Log In",
-                    modifier = Modifier.size(22.dp)
+        if (isLoggedIn) {
+            val isOrders = currentDestination is Destination.Orders
+            NavigationBarItem(
+                selected = isOrders,
+                onClick = { onNavigate(Destination.Orders) },
+                icon = {
+                    Icon(
+                        imageVector = if (isOrders) Icons.Filled.Person else Icons.Outlined.Person,
+                        contentDescription = "My Orders",
+                        modifier = Modifier.size(22.dp)
+                    )
+                },
+                label = {
+                    Text(
+                        text = "My Orders",
+                        fontSize = 10.sp,
+                        fontWeight = if (isOrders) FontWeight.Bold else FontWeight.Medium
+                    )
+                },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = Color(0xFF0F172A),
+                    selectedTextColor = Color(0xFF0F172A),
+                    indicatorColor = Color(0xFFF1F5F9),
+                    unselectedIconColor = Color(0xFF94A3B8),
+                    unselectedTextColor = Color(0xFF94A3B8)
                 )
-            },
-            label = {
-                Text(
-                    text = "Log In",
-                    fontSize = 10.sp,
-                    fontWeight = if (isLogin) FontWeight.Bold else FontWeight.Medium
-                )
-            },
-            colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = Color(0xFF0F172A),
-                selectedTextColor = Color(0xFF0F172A),
-                indicatorColor = Color(0xFFF1F5F9),
-                unselectedIconColor = Color(0xFF94A3B8),
-                unselectedTextColor = Color(0xFF94A3B8)
             )
-        )
+        } else {
+            val isLogin = currentDestination is Destination.Login
+            NavigationBarItem(
+                selected = isLogin,
+                onClick = { onNavigate(Destination.Login) },
+                icon = {
+                    Icon(
+                        imageVector = if (isLogin) Icons.Filled.Person else Icons.Outlined.Person,
+                        contentDescription = "Log In",
+                        modifier = Modifier.size(22.dp)
+                    )
+                },
+                label = {
+                    Text(
+                        text = "Log In",
+                        fontSize = 10.sp,
+                        fontWeight = if (isLogin) FontWeight.Bold else FontWeight.Medium
+                    )
+                },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = Color(0xFF0F172A),
+                    selectedTextColor = Color(0xFF0F172A),
+                    indicatorColor = Color(0xFFF1F5F9),
+                    unselectedIconColor = Color(0xFF94A3B8),
+                    unselectedTextColor = Color(0xFF94A3B8)
+                )
+            )
+        }
     }
 }

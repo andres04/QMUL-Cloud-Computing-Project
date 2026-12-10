@@ -5,7 +5,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,6 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -45,6 +45,7 @@ import qmul.marketplace.navigation.Destination
 import qmul.marketplace.presentation.catalog.components.CatalogTopBar
 import qmul.marketplace.presentation.components.ShimmerAsyncImage
 import qmul.marketplace.presentation.merchant.components.ProductEditorDialog
+import qmul.marketplace.presentation.merchant.components.ProductPurchasedItemsDialog
 
 @Composable
 fun MerchantDashboardMobileContent(
@@ -192,6 +193,12 @@ fun MerchantDashboardMobileContent(
                                     }
 
                                     IconButton(
+                                        onClick = { onEvent(MerchantDashboardEvents.OnShowPurchasedItemsClicked(product)) }
+                                    ) {
+                                        Icon(imageVector = Icons.Default.ShoppingCart, contentDescription = "Purchased Items", tint = Color(0xFF0F172A))
+                                    }
+
+                                    IconButton(
                                         onClick = { onEvent(MerchantDashboardEvents.OnDeleteProductClicked(product.id)) }
                                     ) {
                                         Icon(imageVector = Icons.Default.Delete, contentDescription = "Delete", tint = Color.Red)
@@ -210,6 +217,15 @@ fun MerchantDashboardMobileContent(
             productDetail = state.editingProduct,
             onDismiss = { onEvent(MerchantDashboardEvents.OnDismissEditorDialog) },
             onSave = { updated -> onEvent(MerchantDashboardEvents.OnSaveProductSubmitted(updated)) }
+        )
+    }
+
+    if (state.isPurchasedItemsDialogOpen) {
+        ProductPurchasedItemsDialog(
+            product = state.selectedProductForSales,
+            salesHistory = state.selectedProductSalesHistory,
+            isLoading = state.isSalesHistoryLoading,
+            onDismiss = { onEvent(MerchantDashboardEvents.OnDismissPurchasedItemsDialog) }
         )
     }
 }

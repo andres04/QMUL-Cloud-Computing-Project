@@ -101,11 +101,7 @@ class CatalogViewModel(
                 }
             }
             CatalogEvents.OnLoadNextPage -> {
-                val next = _uiState.value.currentPage + 1
-                if (next <= _uiState.value.totalPages) {
-                    _uiState.update { it.copy(currentPage = next) }
-                    loadProducts()
-                }
+                loadNextPageMobile()
             }
             is CatalogEvents.OnAddToCart -> {
                 addToCart(event.product)
@@ -191,6 +187,49 @@ class CatalogViewModel(
                             errorMessage = error.message
                         )
                     }
+                }
+            )
+        }
+    }
+
+    private fun loadNextPageMobile() {
+        val currentState = _uiState.value
+        if (currentState.isLoadingMore || currentState.currentPage >= currentState.totalPages) return
+
+        val nextPage = currentState.currentPage + 1
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingMore = true) }
+
+            val activeSearch = if (currentState.searchQuery.isNotBlank()) {
+                currentState.searchQuery
+            } else if (currentState.savedSearchQuery.isNotBlank()) {
+                currentState.savedSearchQuery
+            } else {
+                null
+            }
+
+            val result = getProductsUseCase(
+                query = activeSearch,
+                filter = currentState.appliedFilter,
+                sortBy = currentState.sortBy,
+                page = nextPage
+            )
+
+            result.fold(
+                onSuccess = { productPage ->
+                    _uiState.update { state ->
+                        val combinedProducts = (state.products + productPage.products).distinctBy { it.id }
+                        state.copy(
+                            products = combinedProducts,
+                            currentPage = productPage.currentPage,
+                            totalPages = productPage.totalPages,
+                            totalItems = productPage.totalItems,
+                            isLoadingMore = false
+                        )
+                    }
+                },
+                onFailure = {
+                    _uiState.update { it.copy(isLoadingMore = false) }
                 }
             )
         }

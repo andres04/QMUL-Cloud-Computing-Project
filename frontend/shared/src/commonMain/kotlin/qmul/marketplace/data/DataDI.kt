@@ -4,8 +4,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
-import org.koin.core.module.dsl.singleOf
-import org.koin.dsl.bind
+import org.koin.core.qualifier.named
 import org.koin.dsl.module
 import qmul.marketplace.data.network.AuthApi
 import qmul.marketplace.data.network.CartApi
@@ -40,14 +39,17 @@ val dataModule = module {
         }
     }
 
+    // Central Base URL for REST APIs
+    single(named("baseUrl")) { "https://34-95-105-139.sslip.io" }
+
     // Session Storage
     single<SessionStorage> { createSessionStorage() }
 
-    // Network APIs
-    single { ProductApi(get()) }
-    single { AuthApi(get()) }
-    single { CartApi(get()) }
-    single { OrderApi(get()) }
+    // Network APIs with injected Base URL
+    single { ProductApi(get(), get(named("baseUrl"))) }
+    single { AuthApi(get(), get(named("baseUrl"))) }
+    single { CartApi(get(), get(named("baseUrl"))) }
+    single { OrderApi(get(), get(named("baseUrl"))) }
 
     // Repositories
     single<AuthRepository> { AuthRepositoryImpl(get(), get()) }

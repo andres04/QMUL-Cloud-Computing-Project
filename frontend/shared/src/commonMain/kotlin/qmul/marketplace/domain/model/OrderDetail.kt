@@ -13,5 +13,6 @@ data class OrderDetail(
     val estimatedTax: Double = 0.0,
     val total: Double = 0.0,
     val shippingAddress: ShippingAddress = ShippingAddress(),
-    val paymentMethod: String = "Credit Card (•••• 1121)"
+    val paymentMethod: String = "Credit Card (•••• 1121)",
+    val buyerUsername: String = "Customer"
 )

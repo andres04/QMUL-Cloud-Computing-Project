@@ -13,6 +13,7 @@ import qmul.marketplace.domain.usecase.DeleteProductUseCase
 import qmul.marketplace.domain.usecase.GetCurrentUserUseCase
 import qmul.marketplace.domain.usecase.GetMerchantProductDetailUseCase
 import qmul.marketplace.domain.usecase.GetMerchantProductsUseCase
+import qmul.marketplace.domain.usecase.GetProductSalesHistoryUseCase
 import qmul.marketplace.domain.usecase.LogoutUseCase
 import qmul.marketplace.domain.usecase.UpdateProductUseCase
 
@@ -22,6 +23,7 @@ class MerchantDashboardViewModel(
     private val createProductUseCase: CreateProductUseCase,
     private val updateProductUseCase: UpdateProductUseCase,
     private val deleteProductUseCase: DeleteProductUseCase,
+    private val getProductSalesHistoryUseCase: GetProductSalesHistoryUseCase,
     private val getCurrentUserUseCase: GetCurrentUserUseCase,
     private val logoutUseCase: LogoutUseCase
 ) : ViewModel() {
@@ -103,7 +105,8 @@ class MerchantDashboardViewModel(
                         description = "",
                         images = if (event.product.imageUrl.isNotBlank()) listOf(event.product.imageUrl) else emptyList(),
                         category = event.product.category,
-                        merchantName = event.product.merchantName
+                        merchantName = event.product.merchantName,
+                        stock = event.product.stock
                     )
                     _uiState.update {
                         it.copy(
@@ -111,6 +114,35 @@ class MerchantDashboardViewModel(
                             editingProduct = detail
                         )
                     }
+                }
+            }
+            is MerchantDashboardEvents.OnShowPurchasedItemsClicked -> {
+                viewModelScope.launch {
+                    _uiState.update {
+                        it.copy(
+                            isPurchasedItemsDialogOpen = true,
+                            selectedProductForSales = event.product,
+                            isSalesHistoryLoading = true,
+                            selectedProductSalesHistory = emptyList()
+                        )
+                    }
+                    val salesResult = getProductSalesHistoryUseCase(event.product.id, event.product.title)
+                    val salesList = salesResult.getOrNull() ?: emptyList()
+                    _uiState.update {
+                        it.copy(
+                            selectedProductSalesHistory = salesList,
+                            isSalesHistoryLoading = false
+                        )
+                    }
+                }
+            }
+            MerchantDashboardEvents.OnDismissPurchasedItemsDialog -> {
+                _uiState.update {
+                    it.copy(
+                        isPurchasedItemsDialogOpen = false,
+                        selectedProductForSales = null,
+                        selectedProductSalesHistory = emptyList()
+                    )
                 }
             }
             is MerchantDashboardEvents.OnDeleteProductClicked -> {

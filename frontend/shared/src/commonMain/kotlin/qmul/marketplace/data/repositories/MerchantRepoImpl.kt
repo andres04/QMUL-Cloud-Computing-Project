@@ -47,7 +47,8 @@ class MerchantRepoImpl(
                 ),
                 images = listOf(product.imageUrl),
                 category = product.category,
-                merchantName = dto.ownerUsername ?: "Bob's Store"
+                merchantName = dto.ownerUsername ?: "Bob's Store",
+                stock = product.stock
             )
         }
     }
@@ -62,7 +63,8 @@ class MerchantRepoImpl(
                 color = product.colorName ?: "Gold",
                 leather = product.category,
                 condition = "New",
-                image = product.images.firstOrNull() ?: ""
+                image = product.images.firstOrNull() ?: "",
+                stock = product.stock
             )
 
             val dto = productApi.createProduct(req, token)
@@ -80,7 +82,8 @@ class MerchantRepoImpl(
                 color = product.colorName ?: "Gold",
                 leather = product.category,
                 condition = "New",
-                image = product.images.firstOrNull() ?: ""
+                image = product.images.firstOrNull() ?: "",
+                stock = product.stock
             )
 
             val dto = productApi.updateProduct(product.id, req, token)

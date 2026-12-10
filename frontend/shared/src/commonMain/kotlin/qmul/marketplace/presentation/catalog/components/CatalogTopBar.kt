@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -15,12 +16,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.outlined.ShoppingCart
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -29,6 +34,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -141,9 +150,11 @@ fun CatalogTopBar(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Optional Back Arrow
             if (showBackArrow && onBackClick != null) {
-                IconButton(onClick = onBackClick) {
+                IconButton(
+                    onClick = onBackClick,
+                    modifier = Modifier.size(32.dp)
+                ) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                         contentDescription = "Back",
@@ -173,7 +184,7 @@ fun CatalogTopBar(
 
             // App Name
             Text(
-                text = "QMUL Marketplace",
+                text = "Cartera Marketplace",
                 fontWeight = FontWeight.Bold,
                 fontSize = 18.sp,
                 color = Color(0xFF0F172A)
@@ -182,79 +193,8 @@ fun CatalogTopBar(
             Spacer(modifier = Modifier.weight(1f))
 
             if (isMobile) {
-                if (currentUser != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (currentUser.role == Role.MERCHANT) {
-                            if (isDashboardScreen) {
-                                OutlinedButton(
-                                    onClick = onCatalogClick,
-                                    shape = RoundedCornerShape(6.dp),
-                                    modifier = Modifier.height(34.dp)
-                                ) {
-                                    Text(text = "Catalog", color = Color(0xFF0F172A), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                }
-                            } else {
-                                Button(
-                                    onClick = onDashboardClick,
-                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0891B2)),
-                                    shape = RoundedCornerShape(6.dp),
-                                    modifier = Modifier.height(34.dp)
-                                ) {
-                                    Text(text = "Dashboard", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                }
-                            }
-                            Spacer(modifier = Modifier.width(4.dp))
-                        }
-
-                        // Mobile My orders Button
-                        OutlinedButton(
-                            onClick = onMyOrdersClick,
-                            shape = RoundedCornerShape(6.dp),
-                            modifier = Modifier.height(34.dp)
-                        ) {
-                            Text(text = "My orders", color = Color(0xFF0F172A), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        }
-
-                        Spacer(modifier = Modifier.width(4.dp))
-
-                        // Mobile Logout Button
-                        Button(
-                            onClick = onLogoutClick,
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F172A)),
-                            shape = RoundedCornerShape(6.dp),
-                            modifier = Modifier.height(34.dp)
-                        ) {
-                            Text(text = "Log out", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                } else if (showLoginButton) {
-                    Button(
-                        onClick = onLoginClick,
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1E293B)),
-                        shape = RoundedCornerShape(6.dp),
-                        modifier = Modifier.height(34.dp)
-                    ) {
-                        Text(text = "Log in", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                }
-
-                if (onMobileSortClick != null) {
-                    Spacer(modifier = Modifier.width(6.dp))
-                    IconButton(
-                        onClick = onMobileSortClick,
-                        modifier = Modifier.size(32.dp)
-                    ) {
-                        Icon(
-                            imageVector = SortIconVector,
-                            contentDescription = "Sort",
-                            tint = Color(0xFF0F172A),
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                }
-
+                // Keep Filter / Sort buttons directly on the mobile top bar
                 if (onMobileFilterClick != null) {
-                    Spacer(modifier = Modifier.width(6.dp))
                     IconButton(
                         onClick = onMobileFilterClick,
                         modifier = Modifier.size(32.dp)
@@ -263,8 +203,136 @@ fun CatalogTopBar(
                             imageVector = FilterIconVector,
                             contentDescription = "Filter",
                             tint = Color(0xFF0F172A),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+
+                if (onMobileSortClick != null) {
+                    IconButton(
+                        onClick = onMobileSortClick,
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Icon(
+                            imageVector = SortIconVector,
+                            contentDescription = "Sort",
+                            tint = Color(0xFF0F172A),
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+
+                // 3 Vertical Dots Overflow Menu for Mobile
+                var showMobileMenu by remember { mutableStateOf(false) }
+
+                Box {
+                    IconButton(
+                        onClick = { showMobileMenu = true },
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = "Menu",
+                            tint = Color(0xFF0F172A),
                             modifier = Modifier.size(22.dp)
                         )
+                    }
+
+                    DropdownMenu(
+                        expanded = showMobileMenu,
+                        onDismissRequest = { showMobileMenu = false },
+                        modifier = Modifier.background(Color.White)
+                    ) {
+                        if (currentUser != null) {
+                            DropdownMenuItem(
+                                text = {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.padding(vertical = 2.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Filled.Person,
+                                            contentDescription = "User",
+                                            tint = Color(0xFF0F172A),
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = currentUser.username,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 13.sp,
+                                            color = Color(0xFF0F172A)
+                                        )
+                                    }
+                                },
+                                onClick = {},
+                                enabled = false
+                            )
+
+                            HorizontalDivider(color = Color(0xFFF1F5F9))
+
+                            if (currentUser.role == Role.MERCHANT) {
+                                if (isDashboardScreen) {
+                                    DropdownMenuItem(
+                                        text = { Text("Catalog", fontSize = 13.sp, color = Color(0xFF0F172A)) },
+                                        onClick = {
+                                            showMobileMenu = false
+                                            onCatalogClick()
+                                        }
+                                    )
+                                } else {
+                                    DropdownMenuItem(
+                                        text = { Text("Merchant Dashboard", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0891B2)) },
+                                        onClick = {
+                                            showMobileMenu = false
+                                            onDashboardClick()
+                                        }
+                                    )
+                                }
+                            }
+
+                            DropdownMenuItem(
+                                text = { Text("My Orders", fontSize = 13.sp, color = Color(0xFF0F172A)) },
+                                onClick = {
+                                    showMobileMenu = false
+                                    onMyOrdersClick()
+                                }
+                            )
+
+                            DropdownMenuItem(
+                                text = { Text("Basket ($cartItemCount)", fontSize = 13.sp, color = Color(0xFF0F172A)) },
+                                onClick = {
+                                    showMobileMenu = false
+                                    onBasketClick()
+                                }
+                            )
+
+                            HorizontalDivider(color = Color(0xFFF1F5F9))
+
+                            DropdownMenuItem(
+                                text = { Text("Log out", fontSize = 13.sp, color = Color.Red, fontWeight = FontWeight.Bold) },
+                                onClick = {
+                                    showMobileMenu = false
+                                    onLogoutClick()
+                                }
+                            )
+                        } else {
+                            DropdownMenuItem(
+                                text = { Text("Basket ($cartItemCount)", fontSize = 13.sp, color = Color(0xFF0F172A)) },
+                                onClick = {
+                                    showMobileMenu = false
+                                    onBasketClick()
+                                }
+                            )
+
+                            DropdownMenuItem(
+                                text = { Text("Log in", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A)) },
+                                onClick = {
+                                    showMobileMenu = false
+                                    onLoginClick()
+                                }
+                            )
+                        }
                     }
                 }
             } else {
@@ -279,69 +347,73 @@ fun CatalogTopBar(
                             text = "Continue shopping",
                             color = Color(0xFF0F172A),
                             fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Medium
                         )
                     }
                 } else {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .clickable { onBasketClick() }
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                    OutlinedButton(
+                        onClick = onBasketClick,
+                        shape = RoundedCornerShape(6.dp),
+                        modifier = Modifier.height(38.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Outlined.ShoppingCart,
                             contentDescription = "Basket",
                             tint = Color(0xFF0F172A),
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = if (cartItemCount > 0) "Basket ($cartItemCount)" else "Basket",
-                            fontWeight = FontWeight.SemiBold,
                             color = Color(0xFF0F172A),
-                            fontSize = 14.sp
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
 
-                Spacer(modifier = Modifier.width(16.dp))
+                Spacer(modifier = Modifier.width(8.dp))
 
+                // Desktop User Session Button / Dropdown Controls
                 if (currentUser != null) {
-                    // Desktop Logged In User Badge (👤 username)
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
+                    Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(16.dp))
+                            .clip(RoundedCornerShape(6.dp))
                             .background(Color(0xFFF1F5F9))
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Person,
-                            contentDescription = "User",
-                            tint = Color(0xFF0F172A),
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = currentUser.username,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF0F172A)
-                        )
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Filled.Person,
+                                contentDescription = "User Profile",
+                                tint = Color(0xFF0F172A),
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = currentUser.username,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                                color = Color(0xFF0F172A)
+                            )
+                        }
                     }
 
-                    if (currentUser.role == Role.MERCHANT) {
-                        Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
 
-                        // Merchant Dashboard / Catalog Button
+                    if (currentUser.role == Role.MERCHANT) {
                         if (isDashboardScreen) {
                             OutlinedButton(
                                 onClick = onCatalogClick,
                                 shape = RoundedCornerShape(6.dp),
                                 modifier = Modifier.height(38.dp)
                             ) {
-                                Text(text = "Catalog", color = Color(0xFF0F172A), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text(
+                                    text = "Catalog",
+                                    color = Color(0xFF0F172A),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
                             }
                         } else {
                             Button(
@@ -350,79 +422,96 @@ fun CatalogTopBar(
                                 shape = RoundedCornerShape(6.dp),
                                 modifier = Modifier.height(38.dp)
                             ) {
-                                Text(text = "Dashboard", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text(
+                                    text = "Dashboard",
+                                    color = Color.White,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
                             }
                         }
+
+                        Spacer(modifier = Modifier.width(8.dp))
                     }
 
-                    Spacer(modifier = Modifier.width(8.dp))
-
-                    // Desktop My orders Button
                     OutlinedButton(
                         onClick = onMyOrdersClick,
                         shape = RoundedCornerShape(6.dp),
                         modifier = Modifier.height(38.dp)
                     ) {
-                        Text(text = "My orders", color = Color(0xFF0F172A), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = "My orders",
+                            color = Color(0xFF0F172A),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
 
                     Spacer(modifier = Modifier.width(8.dp))
 
-                    // Desktop Logout Button
                     Button(
                         onClick = onLogoutClick,
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F172A)),
                         shape = RoundedCornerShape(6.dp),
                         modifier = Modifier.height(38.dp)
                     ) {
-                        Text(text = "Log out", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = "Log out",
+                            color = Color.White,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 } else if (showLoginButton) {
-                    // Desktop Log in Button
                     Button(
                         onClick = onLoginClick,
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1E293B)),
                         shape = RoundedCornerShape(6.dp),
                         modifier = Modifier.height(38.dp)
                     ) {
-                        Text(text = "Log in", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            text = "Log in",
+                            color = Color.White,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
                     }
                 }
             }
         }
 
-        if (!isMobile && showSearch) {
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Desktop Search Field
+        // Optional Search Bar Below Logo Bar
+        if (showSearch) {
+            Spacer(modifier = Modifier.height(10.dp))
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = onSearchQueryChanged,
                 placeholder = {
                     Text(
                         text = "Search ceramics, prints, vintage denim...",
-                        fontSize = 13.sp,
-                        color = Color(0xFF94A3B8)
+                        color = Color(0xFF94A3B8),
+                        fontSize = 13.sp
                     )
                 },
                 leadingIcon = {
                     Icon(
-                        imageVector = Icons.Default.Search,
+                        imageVector = Icons.Filled.Search,
                         contentDescription = "Search Icon",
                         tint = Color(0xFF94A3B8),
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(18.dp)
                     )
                 },
                 singleLine = true,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
-                modifier = Modifier.fillMaxWidth(0.45f),
-                shape = RoundedCornerShape(22.dp),
+                shape = RoundedCornerShape(24.dp),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedContainerColor = Color.White,
-                    unfocusedContainerColor = Color.White,
-                    focusedBorderColor = Color(0xFF0F172A),
-                    unfocusedBorderColor = Color(0xFFCBD5E1)
-                )
+                    focusedContainerColor = Color(0xFFF8FAFC),
+                    unfocusedContainerColor = Color(0xFFF8FAFC),
+                    focusedBorderColor = Color(0xFFCBD5E1),
+                    unfocusedBorderColor = Color(0xFFE2E8F0)
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp)
             )
         }
     }
@@ -434,11 +523,9 @@ private fun CatalogTopBarPreview() {
     MaterialTheme {
         CatalogTopBar(
             searchQuery = "",
-            onSearchQueryChanged = {},
-            cartItemCount = 2,
-            isMobile = true,
-            onMobileSortClick = {},
-            onMobileFilterClick = {}
+            cartItemCount = 3,
+            isMobile = false,
+            currentUser = User("1", "bob", "token", Role.MERCHANT)
         )
     }
 }

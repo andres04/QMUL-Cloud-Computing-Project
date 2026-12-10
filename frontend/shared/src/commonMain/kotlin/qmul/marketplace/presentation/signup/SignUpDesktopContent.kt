@@ -89,7 +89,7 @@ fun SignUpDesktopContent(
                     Spacer(modifier = Modifier.width(12.dp))
 
                     Text(
-                        text = "QMUL Marketplace",
+                        text = "Cartera Marketplace",
                         fontWeight = FontWeight.Bold,
                         fontSize = 16.sp,
                         color = Color(0xFF0F172A)
