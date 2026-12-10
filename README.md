@@ -394,6 +394,81 @@ Features included:
 
 ---
 
+## Cloud Deployment (Google Kubernetes Engine)
+
+**Live application:** https://34-95-105-139.sslip.io
+
+| Path | Served by |
+|---|---|
+| `/` | Web frontend (Nginx serving the Kotlin/Compose web build) |
+| `/inventory/`, `/accounts/`, `/admin/`, `/static/` | Django REST API |
+
+### Architecture
+
+```
+Browser ──HTTPS──▶ Google Cloud HTTPS Load Balancer (Ingress, managed TLS cert)
+                      ├── /            ▶ bag-web pods (Nginx frontend)
+                      └── /inventory…  ▶ bag-app pods (Django + gunicorn)
+                                              └── Cloud SQL Auth Proxy sidecar ──▶ Cloud SQL (PostgreSQL 16)
+```
+
+- **Cluster:** `bag-cluster`, GKE in `europe-west2-a`, with Workload Identity enabled.
+- **Images:** built with Cloud Build and stored in Artifact Registry (`europe-west2-docker.pkg.dev/bag-inventory-23235/bag-repo`).
+- **Backend container:** `python:3.12-slim`, served by gunicorn (2 workers × 2 threads) rather than Django's development server. Static files are collected at build time and served by WhiteNoise.
+
+### Infrastructure files
+
+| File | Purpose |
+|---|---|
+| `Dockerfile` | Backend image: dependencies, `collectstatic`, gunicorn |
+| `frontend-nginx/Dockerfile` | Frontend image: Nginx serving the compiled web app |
+| `infra/setup_cluster.sh` | Creates the GKE cluster, Artifact Registry and service accounts |
+| `k8s/deployment.yaml` | `bag-app` Deployment with the Cloud SQL Auth Proxy sidecar and readiness probe |
+| `k8s/service.yaml` | Internal ClusterIP Service for the backend (container-native load balancing via NEG) |
+| `k8s/frontend.yaml` | `bag-web` Deployment (2 replicas) and its Service |
+| `k8s/hpa.yaml` | Horizontal Pod Autoscaler for the backend |
+| `k8s/ingress.yaml` | HTTPS load balancer routing `/` to the frontend and the API paths to Django |
+| `k8s/https.yaml` | Managed TLS certificate, HTTP→HTTPS redirect and health-check config |
+| `loadtest/run_load_test.sh` | Load test used to demonstrate autoscaling |
+
+### Load balancing and autoscaling
+
+Traffic enters through a single global HTTPS load balancer, which spreads requests across all healthy backend pods. Pods are only added to the pool once their readiness probe passes.
+
+The Horizontal Pod Autoscaler keeps **between 2 and 5 backend pods**, adding pods when average CPU goes over **50%** and removing them when load drops. The upper limit is deliberate: the Cloud SQL tier allows only about 25 connections, and an early test with 10 pods exhausted them ("remaining connection slots are reserved" errors). Capping at 5 pods × 4 threads keeps the app within that limit.
+
+**Load test:** `loadtest/run_load_test.sh` runs `hey` with 50 concurrent clients for 3 minutes against `/inventory/`. During the test the autoscaler scales the backend up, and with the connection cap in place **all 3,378 requests succeeded** (the first run, before the cap, had around 15,000 failures). Watch the scaling with:
+
+```bash
+kubectl get hpa bag-app --watch
+kubectl get pods -l app=bag-app --watch
+```
+
+### HTTPS (Task 2.1)
+
+- A reserved global static IP (`bag-api-ip`) is published as `34-95-105-139.sslip.io`, which gives the app a real hostname without buying a domain.
+- A Google-managed certificate (`bag-cert`) provides TLS and renews automatically.
+- Non-secure requests are handled with a **301 redirect** to HTTPS, configured in a FrontendConfig:
+
+```bash
+$ curl -sI http://34-95-105-139.sslip.io/ | head -3
+HTTP/1.1 301 Moved Permanently
+Location: https://34-95-105-139.sslip.io:443/
+```
+
+- The backend Service is ClusterIP only, so there is no plain-HTTP route into the app that bypasses the load balancer.
+
+### Redeploying a new version
+
+```bash
+IMG=europe-west2-docker.pkg.dev/bag-inventory-23235/bag-repo/bag-app:<tag>
+gcloud builds submit --tag $IMG .
+kubectl set image deploy/bag-app app=$IMG
+kubectl rollout status deploy/bag-app
+```
+
+Pods are replaced one at a time (rolling update), so the site stays up during a deploy. `kubectl rollout undo deploy/bag-app` rolls back.
+
 ## Cloud Database (Google Cloud SQL for PostgreSQL)
 
 In development the app uses a local PostgreSQL database. In production, the data layer runs on **Google Cloud SQL**, so every pod on GKE shares a single managed database rather than keeping its own copy.
