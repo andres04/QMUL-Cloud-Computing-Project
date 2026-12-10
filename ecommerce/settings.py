@@ -181,3 +181,6 @@ SIMPLE_JWT = {
     'ROTATE_REFRESH_TOKENS': True,
     'BLACKLIST_AFTER_ROTATING': True,
 }
+
+STATIC_ROOT = BASE_DIR / "staticfiles"
+STORAGES["default"] = {"BACKEND": "django.core.files.storage.FileSystemStorage"}
