@@ -6,7 +6,8 @@ from .models import Product, Cart, CartItem, Order, OrderItem, Stock
 from .permissions import ProductRolePermission
 from .serializers import ProductSerializer, CartSerializer, OrderSerializer
 from django.shortcuts import get_object_or_404
-from django.db import transaction
+from django.db import transaction, models
+from django.db.models import Q
 from decimal import Decimal
 
 
@@ -21,7 +22,54 @@ class ProductViewSet(viewsets.ModelViewSet):
     ordering_fields = ['price', 'size', 'created_at']
 
     def perform_create(self, serializer):
-        serializer.save(owner=self.request.user)
+        product = serializer.save(owner=self.request.user)
+        stock_qty = self.request.data.get('stock')
+        if stock_qty is not None:
+            try:
+                stock_qty = int(stock_qty)
+                Stock.objects.update_or_create(
+                    product=product,
+                    defaults={'merchant': self.request.user, 'quantity': stock_qty}
+                )
+            except ValueError:
+                pass
+
+    def perform_update(self, serializer):
+        product = serializer.save()
+        if not product.owner and self.request.user and self.request.user.is_authenticated:
+            product.owner = self.request.user
+            product.save(update_fields=['owner'])
+
+        stock_qty = self.request.data.get('stock')
+        if stock_qty is not None:
+            try:
+                stock_qty = int(stock_qty)
+                Stock.objects.update_or_create(
+                    product=product,
+                    defaults={'merchant': self.request.user if self.request.user.is_authenticated else product.owner, 'quantity': stock_qty}
+                )
+            except ValueError:
+                pass
+
+    def destroy(self, request, *args, **kwargs):
+        product = self.get_object()
+        has_orders = OrderItem.objects.filter(
+            models.Q(product=product) | models.Q(product_title__iexact=product.title)
+        ).exists()
+
+        if has_orders:
+            # Prevent hard deletion to preserve order history and foreign key integrity
+            stock_rec, _ = Stock.objects.get_or_create(
+                product=product,
+                defaults={'merchant': product.owner or request.user, 'quantity': 0}
+            )
+            stock_rec.quantity = 0
+            stock_rec.save()
+            return Response(
+                {'detail': 'Product has active order history and cannot be deleted. It has been deactivated (Stock set to 0).'},
+                status=status.HTTP_200_OK
+            )
+        return super().destroy(request, *args, **kwargs)
 
     @action(detail=False, methods=['post'], permission_classes=[permissions.IsAdminUser])
     def sync(self, request):
@@ -141,7 +189,8 @@ class OrderViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         user = self.request.user
-        if user.is_superuser or getattr(user, 'role', None) == 'superuser':
+        user_role = str(getattr(user, 'role', '')).lower()
+        if user.is_superuser or user_role in ['superuser', 'merchant']:
             return Order.objects.all().prefetch_related('items').order_by('-created_at')
         return Order.objects.filter(user=user).prefetch_related('items').order_by('-created_at')
 
