@@ -20,13 +20,20 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-+!x8eg^-f7mqrhrla@6g5k7-+^ku5y106^_7s9n9071j7az_=4'
+# Secret key comes from the environment in the cloud, never hard-coded in Git
+SECRET_KEY = os.environ.get('SECRET_KEY', 'dev-only-key')
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# Debug is off unless we explicitly turn it on
+DEBUG = os.environ.get('DEBUG', 'False') == 'True'
 
-ALLOWED_HOSTS = []
+# Which web addresses the app will answer on (set per environment)
+ALLOWED_HOSTS = os.environ.get('ALLOWED_HOSTS', '*').split(',')
+
+# Google's HTTPS load balancer handles TLS and forwards plain HTTP to the pods,
+# adding an X-Forwarded-Proto header. This lets Django know the original
+# request was HTTPS, so the links it generates use https://
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+CSRF_TRUSTED_ORIGINS = ['https://34-95-105-139.sslip.io']
 
 
 # Application definition
@@ -106,21 +113,16 @@ WSGI_APPLICATION = 'ecommerce.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-# DATABASES = {
-#     'default': {
-#         'ENGINE': 'django.db.backends.sqlite3',
-#         'NAME': BASE_DIR / 'db.sqlite3',
-#     }
-# }
-
+# Database connection details come from environment variables, so the
+# same code works locally and against Cloud SQL without storing passwords
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'postgres',
-        'USER': 'ecommerce_db',
-        'PASSWORD': '',
-        'HOST': 'localhost',
-        'PORT': '5432',
+        'NAME': os.environ.get('DB_NAME', 'ecommerce_db'),
+        'USER': os.environ.get('DB_USER', 'postgres'),
+        'PASSWORD': os.environ.get('DB_PASSWORD', ''),
+        'HOST': os.environ.get('DB_HOST', '127.0.0.1'),
+        'PORT': os.environ.get('DB_PORT', '5432'),
     }
 }
 
@@ -179,3 +181,6 @@ SIMPLE_JWT = {
     'ROTATE_REFRESH_TOKENS': True,
     'BLACKLIST_AFTER_ROTATING': True,
 }
+
+STATIC_ROOT = BASE_DIR / "staticfiles"
+STORAGES["default"] = {"BACKEND": "django.core.files.storage.FileSystemStorage"}
