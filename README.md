@@ -394,19 +394,32 @@ Features included:
 
 ---
 
-## Cloud Database Migration (PostgreSQL Dump & Restore)
+## Cloud Database (Google Cloud SQL for PostgreSQL)
 
-When deploying to a cloud PostgreSQL provider (e.g., AWS RDS, Supabase, Railway, Neon, or Google Cloud SQL), export your populated local database and restore it directly into the cloud instance:
+In development the app uses a local PostgreSQL database. In production, the data layer runs on **Google Cloud SQL**, so every pod on GKE shares a single managed database rather than keeping its own copy.
 
-### 1. Dump Local PostgreSQL Database
-```bash
-pg_dump -Fc --no-owner --no-acl -U postgres -d ecommerce_db -f ecommerce_backup.dump
-```
+### Configuration
 
-### 2. Restore into Cloud PostgreSQL
-```bash
-pg_restore --no-owner --no-acl -d "postgresql://<CLOUD_USER>:<CLOUD_PASSWORD>@<CLOUD_HOST>:5432/<CLOUD_DB_NAME>" ecommerce_backup.dump
-```
+- **Instance:** `bag-db`, PostgreSQL 16, region `europe-west2` (London), project `bag-inventory-23235`.
+- **Private, secure access:** the instance accepts SSL connections only and is never exposed to the app directly. Each `bag-app` pod runs the **Cloud SQL Auth Proxy** as a sidecar container, and Django connects to it on `127.0.0.1:5432` inside the pod. The proxy authenticates through **Workload Identity** using the `bag-sql-client` service account, so no database keys are stored in the image or the repository.
+- **Credentials:** the database name, user and password are injected as environment variables from the Kubernetes Secret `bag-db-secret`. `settings.py` falls back to local defaults, so the project still runs on a developer machine with no changes.
 
-### 3. Update `ecommerce/settings.py`
-Point `DATABASES['default']` (via environment variables) to your cloud PostgreSQL host and set `DEBUG = False` with your production `ALLOWED_HOSTS`.
+### Schema and data
+
+The cloud database is built from the codebase itself, which keeps it reproducible:
+
+1. Django migrations (`python manage.py migrate`) create the full schema, including later migrations such as `0008_stock`.
+2. The `sync_inventory` management command populates the catalogue from the external API (100 products).
+3. Test accounts (customer, merchant and superuser) are created through Django's `set_password`, so all passwords are stored as PBKDF2 hashes, never in plain text.
+
+### Role-based access control (Task 2.4)
+
+The application does not connect as the `postgres` superuser. Separate database roles are defined in `database/db_roles.sql`:
+
+| Role | Used by | Permissions |
+|---|---|---|
+| `postgres` | migrations only | create and alter tables |
+| `ecommerce_app` | the running Django pods | read and write data, **no** schema changes |
+| `ecommerce_readonly` | reporting and debugging | `SELECT` only |
+
+These policies have been verified. The read-only role is denied on `INSERT`, and the app role is denied when attempting a migration, so a compromised pod cannot drop or alter tables. Grants are re-applied after each new migration so the app role can access new tables.
